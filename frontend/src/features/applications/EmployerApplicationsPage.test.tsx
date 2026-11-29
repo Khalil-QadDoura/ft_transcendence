@@ -343,4 +343,163 @@ describe("EmployerApplicationsPage Component (FE-28)", () => {
       ),
     ).not.toBeNull();
   });
+
+  it("allows selecting candidates via keyboard focus and Enter/Space keys", async () => {
+    vi.mocked(api.listJobApplications).mockResolvedValueOnce({
+      items: mockApplications,
+      next_cursor: null,
+    });
+    vi.mocked(api.updateApplicationStatus).mockResolvedValueOnce({
+      ...mockApplications[0],
+      status: "viewed",
+    });
+
+    await renderPage();
+
+    const secondCandidateBtn = container.querySelector(
+      '[data-testid="application-item-11"]',
+    ) as HTMLButtonElement;
+    expect(secondCandidateBtn.tagName).toBe("BUTTON");
+    expect(secondCandidateBtn.tabIndex).toBe(0);
+
+    await act(async () => {
+      secondCandidateBtn.focus();
+      secondCandidateBtn.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+    });
+
+    expect(
+      container.querySelector('[data-testid="candidate-detail-name"]')
+        ?.textContent,
+    ).toBe("Bob Jones");
+    expect(secondCandidateBtn.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("does not overwrite newer candidate selection when a delayed status save resolves", async () => {
+    const aliceViewed: ApplicationItem = {
+      ...mockApplications[0],
+      status: "shortlisted",
+    };
+    const bobShortlisted = mockApplications[1];
+
+    vi.mocked(api.listJobApplications).mockResolvedValueOnce({
+      items: [aliceViewed, bobShortlisted],
+      next_cursor: null,
+    });
+
+    let resolveAlicePatch!: (item: ApplicationItem) => void;
+    vi.mocked(api.updateApplicationStatus).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveAlicePatch = resolve;
+        }),
+    );
+
+    await renderPage();
+
+    // Start Contact transition for Alice
+    const contactAliceBtn = container.querySelector(
+      '[data-testid="transition-contacted"]',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      contactAliceBtn.click();
+    });
+
+    // Switch to Bob while Alice's PATCH is still pending
+    const bobItem = container.querySelector(
+      '[data-testid="application-item-11"]',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      bobItem.click();
+    });
+
+    expect(
+      container.querySelector('[data-testid="candidate-detail-name"]')
+        ?.textContent,
+    ).toBe("Bob Jones");
+
+    // Resolve Alice's delayed PATCH
+    await act(async () => {
+      resolveAlicePatch({
+        ...aliceViewed,
+        status: "contacted",
+        conversation_id: 55,
+      });
+    });
+
+    // Detail panel must stay on Bob (not jump back to Alice)
+    expect(
+      container.querySelector('[data-testid="candidate-detail-name"]')
+        ?.textContent,
+    ).toBe("Bob Jones");
+
+    // Alice's row in the list still reflects updated status
+    expect(
+      container.querySelector(
+        '[data-testid="application-item-10"] [data-testid="status-contacted"]',
+      ),
+    ).not.toBeNull();
+  });
+
+  it("ignores stale list responses when filter tabs change rapidly", async () => {
+    let resolveAllFilter!: (res: {
+      items: ApplicationItem[];
+      next_cursor: number | null;
+    }) => void;
+    let resolveShortlistedFilter!: (res: {
+      items: ApplicationItem[];
+      next_cursor: number | null;
+    }) => void;
+
+    vi.mocked(api.listJobApplications)
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveAllFilter = resolve;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveShortlistedFilter = resolve;
+          }),
+      );
+
+    await renderPage();
+
+    // Switch to Shortlisted while "All" fetch is still pending
+    const shortlistedTab = container.querySelector(
+      '[data-testid="status-tab-shortlisted"]',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      shortlistedTab.click();
+    });
+
+    // Shortlisted response arrives first
+    await act(async () => {
+      resolveShortlistedFilter({
+        items: [mockApplications[1]],
+        next_cursor: null,
+      });
+    });
+    expect(
+      container.querySelector('[data-testid="application-item-11"]'),
+    ).not.toBeNull();
+
+    // Stale "All" response arrives later and must be ignored
+    await act(async () => {
+      resolveAllFilter({
+        items: [mockApplications[0]],
+        next_cursor: null,
+      });
+    });
+
+    expect(
+      container.querySelector('[data-testid="application-item-11"]'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector('[data-testid="application-item-10"]'),
+    ).toBeNull();
+  });
 });

@@ -5,6 +5,7 @@ import { Badge, type BadgeVariant } from "../../components/Badge";
 import { Button, type ButtonVariant } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Spinner } from "../../components/Spinner";
+import { formatDate } from "../../i18n";
 import { useText } from "../../i18n/useText";
 import {
   getCandidateFeed,
@@ -38,7 +39,9 @@ export const EmployerApplicationsPage: React.FC = () => {
   const [nextCursor, setNextCursor] = useState<number | null>(null);
 
   // Status update state
-  const [updatingStatus, setUpdatingStatus] = useState<boolean>(false);
+  const [updatingAppIds, setUpdatingAppIds] = useState<Record<number, boolean>>(
+    {},
+  );
   const [statusError, setStatusError] = useState<string | null>(null);
   const autoViewedRef = useRef<Set<number>>(new Set());
 
@@ -49,9 +52,38 @@ export const EmployerApplicationsPage: React.FC = () => {
   const [feedError, setFeedError] = useState<string | null>(null);
   const [feedNextCursor, setFeedNextCursor] = useState<number | null>(null);
 
+  // Scope and selection refs prevent stale async responses from mutating another view/candidate
+  const activeScopeRef = useRef({ jobId, statusFilter, activeTab });
+  activeScopeRef.current = { jobId, statusFilter, activeTab };
+
+  const selectedAppIdRef = useRef<number | null>(null);
+  selectedAppIdRef.current = selectedApp?.id ?? null;
+
+  const appsRequestIdRef = useRef(0);
+  const feedRequestIdRef = useRef(0);
+
+  // Reset per-job view state when switching jobId
+  useEffect(() => {
+    appsRequestIdRef.current += 1;
+    feedRequestIdRef.current += 1;
+    autoViewedRef.current.clear();
+    setApplications([]);
+    setSelectedApp(null);
+    setNextCursor(null);
+    setError(null);
+    setStatusError(null);
+    setUpdatingAppIds({});
+    setFeedItems([]);
+    setFeedNextCursor(null);
+    setFeedError(null);
+  }, [jobId]);
+
   const fetchApplications = useCallback(
     async (filter: StatusFilter, cursor?: number | null) => {
       if (!jobId) return;
+      const reqId = ++appsRequestIdRef.current;
+      const reqJobId = jobId;
+
       try {
         if (!cursor) {
           setLoading(true);
@@ -61,11 +93,19 @@ export const EmployerApplicationsPage: React.FC = () => {
         setError(null);
 
         const apiStatus = filter === "all" ? undefined : filter;
-        const res = await listJobApplications(jobId, {
+        const res = await listJobApplications(reqJobId, {
           status: apiStatus,
           cursor: cursor ?? undefined,
           limit: 20,
         });
+
+        if (
+          reqId !== appsRequestIdRef.current ||
+          activeScopeRef.current.jobId !== reqJobId ||
+          activeScopeRef.current.statusFilter !== filter
+        ) {
+          return;
+        }
 
         if (cursor) {
           setApplications((prev) => [...prev, ...res.items]);
@@ -87,11 +127,19 @@ export const EmployerApplicationsPage: React.FC = () => {
         }
         setNextCursor(res.next_cursor);
       } catch (err: unknown) {
+        if (
+          reqId !== appsRequestIdRef.current ||
+          activeScopeRef.current.jobId !== reqJobId
+        ) {
+          return;
+        }
         const e = err as { message?: string };
         setError(e.message || t("employerApplications.failedToLoad"));
       } finally {
-        setLoading(false);
-        setLoadingMore(false);
+        if (reqId === appsRequestIdRef.current) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
       }
     },
     [jobId, t],
@@ -100,6 +148,9 @@ export const EmployerApplicationsPage: React.FC = () => {
   const fetchFeed = useCallback(
     async (cursor?: number | null) => {
       if (!jobId) return;
+      const reqId = ++feedRequestIdRef.current;
+      const reqJobId = jobId;
+
       try {
         if (!cursor) {
           setFeedLoading(true);
@@ -108,10 +159,17 @@ export const EmployerApplicationsPage: React.FC = () => {
         }
         setFeedError(null);
 
-        const res = await getCandidateFeed(jobId, {
+        const res = await getCandidateFeed(reqJobId, {
           cursor: cursor ?? undefined,
           limit: 20,
         });
+
+        if (
+          reqId !== feedRequestIdRef.current ||
+          activeScopeRef.current.jobId !== reqJobId
+        ) {
+          return;
+        }
 
         if (cursor) {
           setFeedItems((prev) => [...prev, ...res.items]);
@@ -120,11 +178,19 @@ export const EmployerApplicationsPage: React.FC = () => {
         }
         setFeedNextCursor(res.next_cursor);
       } catch (err: unknown) {
+        if (
+          reqId !== feedRequestIdRef.current ||
+          activeScopeRef.current.jobId !== reqJobId
+        ) {
+          return;
+        }
         const e = err as { message?: string };
         setFeedError(e.message || t("employerApplications.failedToLoadFeed"));
       } finally {
-        setFeedLoading(false);
-        setFeedLoadingMore(false);
+        if (reqId === feedRequestIdRef.current) {
+          setFeedLoading(false);
+          setFeedLoadingMore(false);
+        }
       }
     },
     [jobId, t],
@@ -171,23 +237,29 @@ export const EmployerApplicationsPage: React.FC = () => {
       selectedApp.status === "submitted" &&
       !autoViewedRef.current.has(selectedApp.id)
     ) {
-      autoViewedRef.current.add(selectedApp.id);
-      updateApplicationStatus(selectedApp.id, "viewed")
+      const targetId = selectedApp.id;
+      const reqJobId = jobId;
+      autoViewedRef.current.add(targetId);
+
+      updateApplicationStatus(targetId, "viewed")
         .then((updated) => {
+          if (activeScopeRef.current.jobId !== reqJobId) return;
           setApplications((prev) =>
             prev.map((app) =>
               app.id === updated.id ? { ...app, ...updated } : app,
             ),
           );
-          setSelectedApp((prev) =>
-            prev?.id === updated.id ? { ...prev, ...updated } : prev,
-          );
+          if (selectedAppIdRef.current === targetId) {
+            setSelectedApp((prev) =>
+              prev?.id === updated.id ? { ...prev, ...updated } : prev,
+            );
+          }
         })
         .catch(() => {
           // Silent catch for auto-mark background call
         });
     }
-  }, [selectedApp]);
+  }, [selectedApp, jobId]);
 
   const handleSelectApplication = (app: ApplicationItem) => {
     setStatusError(null);
@@ -196,26 +268,40 @@ export const EmployerApplicationsPage: React.FC = () => {
 
   const handleStatusTransition = async (targetStatus: ApplicationStatus) => {
     if (!selectedApp) return;
+    const targetAppId = selectedApp.id;
+    const reqJobId = jobId;
+
     try {
-      setUpdatingStatus(true);
+      setUpdatingAppIds((prev) => ({ ...prev, [targetAppId]: true }));
       setStatusError(null);
-      const updated = await updateApplicationStatus(
-        selectedApp.id,
-        targetStatus,
-      );
+      const updated = await updateApplicationStatus(targetAppId, targetStatus);
+
+      if (activeScopeRef.current.jobId !== reqJobId) {
+        return;
+      }
+
       setApplications((prev) =>
         prev.map((app) =>
           app.id === updated.id ? { ...app, ...updated } : app,
         ),
       );
-      setSelectedApp(updated);
+      if (selectedAppIdRef.current === targetAppId) {
+        setSelectedApp((prev) =>
+          prev?.id === updated.id ? { ...prev, ...updated } : prev,
+        );
+      }
     } catch (err: unknown) {
-      const e = err as { message?: string };
-      setStatusError(
-        e.message || t("employerApplications.failedToUpdateStatus"),
-      );
+      if (
+        activeScopeRef.current.jobId === reqJobId &&
+        selectedAppIdRef.current === targetAppId
+      ) {
+        const e = err as { message?: string };
+        setStatusError(
+          e.message || t("employerApplications.failedToUpdateStatus"),
+        );
+      }
     } finally {
-      setUpdatingStatus(false);
+      setUpdatingAppIds((prev) => ({ ...prev, [targetAppId]: false }));
     }
   };
 
@@ -317,6 +403,10 @@ export const EmployerApplicationsPage: React.FC = () => {
     );
   }
 
+  const isSelectedUpdating = Boolean(
+    selectedApp && updatingAppIds[selectedApp.id],
+  );
+
   return (
     <div
       className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 text-ink"
@@ -412,50 +502,58 @@ export const EmployerApplicationsPage: React.FC = () => {
           ) : (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               {/* Applications List (Left column) */}
-              <div
-                className="space-y-3 lg:col-span-5"
-                data-testid="applications-list"
-              >
-                {applications.map((app) => {
-                  const isSelected = selectedApp?.id === app.id;
-                  return (
-                    <Card
-                      key={app.id}
-                      onClick={() => handleSelectApplication(app)}
-                      data-testid={`application-item-${app.id}`}
-                      className={`cursor-pointer p-4 transition-all ${
-                        isSelected
-                          ? "ring-2 ring-accent border-transparent"
-                          : "hover:border-border-hover"
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <h3
-                            className="font-semibold text-ink"
-                            data-testid={`candidate-name-${app.id}`}
-                          >
-                            {candidateDisplayName(app)}
-                          </h3>
-                          {app.applicant_position && (
-                            <p className="text-xs text-ink-muted">
-                              {app.applicant_position}
-                            </p>
-                          )}
-                        </div>
-                        {getStatusBadge(app.status)}
-                      </div>
-                      <div className="mt-2 text-xs text-ink-muted">
-                        {t("employerApplications.appliedAt", {
-                          date: new Date(app.applied_at).toLocaleDateString(),
-                        })}
-                      </div>
-                    </Card>
-                  );
-                })}
+              <div className="lg:col-span-5">
+                <ul className="space-y-3" data-testid="applications-list">
+                  {applications.map((app) => {
+                    const isSelected = selectedApp?.id === app.id;
+                    return (
+                      <li key={app.id}>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectApplication(app)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              handleSelectApplication(app);
+                            }
+                          }}
+                          aria-pressed={isSelected}
+                          data-testid={`application-item-${app.id}`}
+                          className={`w-full text-start cursor-pointer rounded-lg border bg-surface p-4 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
+                            isSelected
+                              ? "ring-2 ring-accent border-transparent"
+                              : "border-border hover:border-border-hover"
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div
+                                className="font-semibold text-ink truncate"
+                                data-testid={`candidate-name-${app.id}`}
+                              >
+                                <bdi>{candidateDisplayName(app)}</bdi>
+                              </div>
+                              {app.applicant_position && (
+                                <p className="text-xs text-ink-muted truncate">
+                                  <bdi>{app.applicant_position}</bdi>
+                                </p>
+                              )}
+                            </div>
+                            {getStatusBadge(app.status)}
+                          </div>
+                          <div className="mt-2 text-xs text-ink-muted">
+                            {t("employerApplications.appliedAt", {
+                              date: formatDate(new Date(app.applied_at)),
+                            })}
+                          </div>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
 
                 {nextCursor && (
-                  <div className="pt-2">
+                  <div className="pt-3">
                     <Button
                       variant="outline"
                       size="sm"
@@ -480,18 +578,19 @@ export const EmployerApplicationsPage: React.FC = () => {
                   <Card className="p-6" data-testid="candidate-detail-pane">
                     {/* Header info */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
-                      <div>
-                        <div className="flex items-center gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-3">
                           <h2
                             className="text-2xl font-bold text-ink"
                             data-testid="candidate-detail-name"
                           >
-                            {candidateDisplayName(selectedApp)}
+                            <bdi>{candidateDisplayName(selectedApp)}</bdi>
                           </h2>
                           {getStatusBadge(selectedApp.status)}
                         </div>
                         {selectedApp.applicant_position && (
                           <p
+                            dir="auto"
                             className="mt-1 text-sm text-ink-muted"
                             data-testid="candidate-detail-position"
                           >
@@ -514,7 +613,7 @@ export const EmployerApplicationsPage: React.FC = () => {
                         <Link
                           to={`/chat/${selectedApp.conversation_id}`}
                           data-testid="open-conversation-btn"
-                          className="inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium bg-accent text-white hover:opacity-90 transition-opacity"
+                          className="inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium bg-accent text-white hover:opacity-90 transition-opacity shrink-0"
                         >
                           {t("employerApplications.openConversation")}
                         </Link>
@@ -549,13 +648,13 @@ export const EmployerApplicationsPage: React.FC = () => {
                                 key={targetStatus}
                                 variant={config.variant}
                                 size="sm"
-                                disabled={updatingStatus}
+                                disabled={isSelectedUpdating}
                                 onClick={() =>
                                   handleStatusTransition(targetStatus)
                                 }
                                 data-testid={`transition-${targetStatus}`}
                               >
-                                {updatingStatus
+                                {isSelectedUpdating
                                   ? t("employerApplications.updatingStatus")
                                   : config.label}
                               </Button>
@@ -596,6 +695,7 @@ export const EmployerApplicationsPage: React.FC = () => {
                         {t("employerApplications.coverNoteTitle")}
                       </h3>
                       <p
+                        dir="auto"
                         className="whitespace-pre-wrap rounded-lg bg-paper-subtle p-4 text-sm text-ink"
                         data-testid="cover-note-text"
                       >
@@ -669,11 +769,14 @@ export const EmployerApplicationsPage: React.FC = () => {
                       className="font-semibold text-ink"
                       data-testid="feed-author-name"
                     >
-                      {item.author_name ||
-                        t("employerApplications.deletedUser")}
+                      <bdi>
+                        {item.author_name ||
+                          t("employerApplications.deletedUser")}
+                      </bdi>
                     </h3>
                     {item.author_position && (
                       <p
+                        dir="auto"
                         className="text-xs text-ink-muted"
                         data-testid="feed-author-position"
                       >
