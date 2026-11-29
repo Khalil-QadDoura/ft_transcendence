@@ -92,18 +92,18 @@ Decided 2026-11-04: core set = 19 points, built mostly on what the reference alr
 | M7 | Web-based game | Major | 2 | Turing Duel backend | Game UI, clear win / loss result, room history endpoint | BE + FE |
 | M8 | Multiplayer game, 3+ players | Major | 2 | Rooms of 2 to 5 | Rooms of up to 5 participants per the Turing Duel rules, state sync for all clients | BE + FE |
 | M9 | Content moderation AI | Minor | 1 | Video moderation with Whisper + OpenAI moderation | Fix the `moderation_error` enum bug; demo both approve and reject | BE |
-| M10 | Multiple languages (3+) | Minor | 1 | WOZU app had EN / AR / ID / TR | i18n with AR, EN, AZ, TR, RU, language switcher | FE |
-| M11 | Right-to-left language support | Minor | 1 | Arabic already in the language set | Full layout mirroring for AR | FE |
+| M10 | Multiple languages (3+) | Minor | 1 | WOZU app had EN / AR / ID / TR | i18n with AR, EN, AZ, TR, RU, language switcher. **Status 2026-11-29: counted** (#93, on `main`) | FE |
+| M11 | Right-to-left language support | Minor | 1 | Arabic already in the language set | Full layout mirroring for AR. **Status 2026-11-29: counted** (#93, on `main`) | FE |
 | M12 | Monitoring with Prometheus + Grafana | Major | 2 | Structured JSON logs, health endpoint | Metrics, exporters, dashboards, alerts, secured Grafana | Infra |
 
 **Buffer tier B (+5)**
 
 | Label | Module | Type | Pts | Why it is cheap | Track |
 | --- | --- | --- | --- | --- | --- |
-| M13 | WAF / ModSecurity + HashiCorp Vault | Major | 2 | Pure infrastructure, no app redesign | Infra |
+| M13 | WAF / ModSecurity + HashiCorp Vault | Major | 2 | Pure infrastructure, no app redesign. **Status 2026-11-29: counted** (WAF blocking at paranoia level 2, #94; secrets read from Vault, #103; both on `main`) | Infra |
 | M14 | Health check, status page, automated backups, recovery | Minor | 1 | Health endpoint exists; add `pg_dump` schedule and a restore runbook | Infra |
 | M15 | OAuth 2.0 (42 intra) | Minor | 1 | One login flow on top of the existing token issuing | BE + FE |
-| M16 | Additional browsers (Firefox, Safari or Edge) | Minor | 1 | Test and fix, document limits | FE |
+| M16 | Additional browsers (Firefox, Safari or Edge) | Minor | 1 | Test and fix, document limits. **Status 2026-11-29: pending** (FE-16, #112 not merged) | FE |
 
 **Added on 2026-11-04 (+2, planned total 26)**
 
@@ -272,7 +272,7 @@ Depends on: <CARD-ID>
 
 **Front proxy, 2026-11-05**
 
-- **Decision:** nginx + ModSecurity v3 + OWASP Core Rule Set, using the `owasp/modsecurity-crs` nginx-alpine image at a pinned tag, as the only front door from day one. A script-generated self-signed certificate for `localhost` replaces Caddy's `tls internal`. The rule engine stays in `DetectionOnly` until card INF-11 switches it to blocking.
+- **Decision:** nginx + ModSecurity v3 + OWASP Core Rule Set, using the `owasp/modsecurity-crs` nginx-alpine image at a pinned tag, as the only front door from day one. A script-generated self-signed certificate for `localhost` replaces Caddy's `tls internal`. The rule engine stayed in `DetectionOnly` until card INF-11 switched it to blocking (#94).
 - **Reason:** module M13 needs ModSecurity as the only front door, and switching proxies late costs more than choosing now. Running the WAF from the first route also shows false positives while the app is being built, not on the eve of the defense.
 - **Alternatives considered:** Caddy, the reference's proxy, has the simplest configuration and automatic TLS, but no ModSecurity image from the CRS project; a WAF would mean a custom build with a third-party module. Traefik has convenient Docker label routing, but a WAF is only available through a plugin, and it adds a second routing model to explain at the defense.
 - **Owner:** byul-byul. **Approval:** Tech Lead, through review of the INF-01 PR.
