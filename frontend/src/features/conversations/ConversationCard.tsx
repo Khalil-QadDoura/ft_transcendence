@@ -67,7 +67,7 @@ export const ConversationCard: React.FC<ConversationCardProps> = ({
         <Avatar src={avatarUrl} alt={displayName} size="md" />
         {conversation.peer && (
           <span
-            className={`absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-surface ${
+            className={`absolute bottom-0 end-0 h-3 w-3 rounded-full border-2 border-surface ${
               isPeerOnline ? "bg-emerald-500" : "bg-gray-400"
             }`}
             aria-label={t(

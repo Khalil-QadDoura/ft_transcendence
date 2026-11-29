@@ -1,11 +1,16 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WebSocketClient } from "../../api/ws";
 import { ConversationCard } from "../conversations/ConversationCard";
 import type { ConversationItem } from "../conversations/types";
+import { FriendsPage } from "../people/FriendsPage";
+import { friendsApi } from "../people/friends";
 import { PresenceDot } from "./PresenceDot";
 import { presenceStore, PresenceStore } from "./presenceStore";
+import type { FriendPresenceItem } from "./types";
 import { useUserPresence } from "./usePresence";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -262,15 +267,13 @@ describe("useUserPresence Hook & UI Components (FE-12)", () => {
     testStore.setPresence(1, true, { immediate: true });
     testStore.setPresence(2, true, { immediate: true });
 
-    let resolveReconcile!: (value: unknown) => void;
-    const fetcherPromise = new Promise((resolve) => {
+    let resolveReconcile!: (value: FriendPresenceItem[]) => void;
+    const fetcherPromise = new Promise<FriendPresenceItem[]>((resolve) => {
       resolveReconcile = resolve;
     });
 
     // Reconcile is triggered (e.g. after reconnect)
-    const reconcilePromise = testStore.reconcile(
-      () => fetcherPromise as Promise<any>,
-    );
+    const reconcilePromise = testStore.reconcile(() => fetcherPromise);
 
     // While reconcile is in-flight, a newer live WS event arrives: user 2 is confirmed online
     mockWs["handleMessage"](
@@ -291,5 +294,51 @@ describe("useUserPresence Hook & UI Components (FE-12)", () => {
     expect(testStore.getPresence(1)).toBe(false);
     // User 2 stayed online because a newer live event arrived during the in-flight snapshot
     expect(testStore.getPresence(2)).toBe(true);
+  });
+
+  it("updates friend online status live in FriendsPage without page reload", async () => {
+    vi.spyOn(friendsApi, "list").mockResolvedValue([
+      {
+        user_id: 77,
+        friendship_id: 12,
+        first_name: "Ada",
+        last_name: "Lovelace",
+        position: "Mathematician",
+        avatar_url: "/avatar.png",
+        is_online: false,
+      },
+    ]);
+    vi.spyOn(friendsApi, "requests").mockResolvedValue([]);
+
+    const cache = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: 0 } },
+    });
+
+    try {
+      await act(async () => {
+        root.render(
+          <QueryClientProvider client={cache}>
+            <MemoryRouter>
+              <FriendsPage />
+            </MemoryRouter>
+          </QueryClientProvider>,
+        );
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+      });
+
+      expect(container.textContent).toContain("Ada Lovelace");
+      expect(container.textContent).toContain("Offline");
+
+      await act(async () => {
+        presenceStore.setPresence(77, true);
+      });
+
+      expect(container.textContent).toContain("Online");
+    } finally {
+      cache.clear();
+      vi.restoreAllMocks();
+    }
   });
 });

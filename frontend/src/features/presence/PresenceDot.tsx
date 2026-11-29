@@ -31,7 +31,7 @@ export const PresenceDot: React.FC<PresenceDotProps> = ({
   if (showLabel) {
     return (
       <span
-        className={`inline-flex items-center space-x-1.5 ${className}`}
+        className={`inline-flex items-center gap-1.5 ${className}`}
         data-testid="presence-indicator"
       >
         <span
