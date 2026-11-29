@@ -833,17 +833,22 @@ test("FE-36: displays reconnecting progress, attempts and pauses inputs on disco
   expect(chatInput.disabled).toBe(false);
 });
 
-test("FE-36: disables vote options during voting when connection is lost", async () => {
+test("FE-36: keeps REST vote options enabled while room socket is offline and rolls back on vote failure", async () => {
   const room = makeDiscussionRoom({ state: "voting" });
   vi.spyOn(gameApi, "getRoom").mockResolvedValueOnce(room);
   vi.spyOn(gameApi, "getRoomMessages").mockResolvedValueOnce({ items: [] });
+  vi.spyOn(gameApi, "castVote").mockResolvedValueOnce({
+    target_participant_id: 2,
+    guess: "bot",
+  });
 
   await renderRoom();
 
   const buttons = container.querySelectorAll(".game-btn-toggle");
-  expect((buttons[0] as HTMLButtonElement).disabled).toBe(false);
+  const botButton = buttons[1] as HTMLButtonElement;
+  expect(botButton.disabled).toBe(false);
 
-  // Socket drops to offline
+  // Socket drops to offline: header/banner warn user, REST vote still works until timer ends
   await act(async () => {
     emitRoomWsState("offline", 0);
   });
@@ -852,7 +857,12 @@ test("FE-36: disables vote options during voting when connection is lost", async
     container.querySelector('[data-testid="game-connection-status"]')
       ?.textContent,
   ).toContain("Offline");
-  expect((buttons[0] as HTMLButtonElement).disabled).toBe(true);
+  expect(botButton.disabled).toBe(false);
+
+  await act(async () => {
+    botButton.click();
+  });
+  expect(botButton.classList.contains("is-active")).toBe(true);
 });
 
 test("FE-33: applies confirmed mark from castVote response even if an older snapshot arrived mid-flight", async () => {

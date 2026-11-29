@@ -70,6 +70,12 @@
     "roomNotFound": "Bu oyun otağı mövcud deyil və ya vaxtı bitib.",
     "backToLobby": "Lobbiyə qayıt",
     "socketDisconnected": "Otağa yenidən qoşulur…",
+    "connected": "Qoşulub",
+    "reconnectingWithAttempt": "Yenidən qoşulur (cəhd {{count}})…",
+    "offline": "Oflayn",
+    "reconnectingBanner": "Otağa yenidən qoşulur (cəhd {{count}})… Daxiletmə müvəqqəti dayandırılıb.",
+    "offlineBanner": "Bağlantı kəsildi. Otağa yenidən qoşulur… Daxiletmə müvəqqəti dayandırılıb.",
+    "inputPaused": "Bağlantı dayandırılıb…",
     "loadError": "Hazırda otağı yükləmək mümkün olmadı. Yenidən cəhd edin.",
     "loadResultsError": "Hazırda nəticələri yükləmək mümkün olmadı. Yenidən cəhd edin."
   }

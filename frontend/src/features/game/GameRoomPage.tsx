@@ -329,7 +329,6 @@ export const GameRoomPage: React.FC = () => {
     if (
       room?.state !== "voting" ||
       (secondsLeft !== null && secondsLeft <= 0) ||
-      wsState !== "connected" ||
       savingVotes[targetId]
     ) {
       return;
@@ -661,7 +660,7 @@ export const GameRoomPage: React.FC = () => {
                             type="button"
                             className={`game-btn-toggle ${currentVote === "human" ? "is-active" : ""}`}
                             onClick={() => handleVote(opponent.id, "human")}
-                            disabled={isVotingEnded || wsState !== "connected"}
+                            disabled={isVotingEnded}
                           >
                             {t("game:room.markHuman")}
                           </button>
@@ -669,7 +668,7 @@ export const GameRoomPage: React.FC = () => {
                             type="button"
                             className={`game-btn-toggle ${currentVote === "bot" ? "is-active" : ""}`}
                             onClick={() => handleVote(opponent.id, "bot")}
-                            disabled={isVotingEnded || wsState !== "connected"}
+                            disabled={isVotingEnded}
                           >
                             {t("game:room.markBot")}
                           </button>

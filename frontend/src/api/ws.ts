@@ -104,8 +104,8 @@ export class WebSocketClient {
     };
   }
 
-  private setState(newState: WsConnectionState): void {
-    if (this.state !== newState) {
+  private setState(newState: WsConnectionState, forceNotify = false): void {
+    if (this.state !== newState || forceNotify) {
       this.state = newState;
       for (const listener of this.stateListeners) {
         try {
@@ -349,16 +349,9 @@ export class WebSocketClient {
    * Schedule reconnection with backoff: 1s, 2s, 5s, then every 10s.
    */
   private scheduleReconnect(): void {
-    this.setState("reconnecting");
     const delay = this.getReconnectDelay(this.reconnectAttempt);
     this.reconnectAttempt += 1;
-    for (const listener of this.stateListeners) {
-      try {
-        listener(this.state, this.reconnectAttempt);
-      } catch (e) {
-        console.error("Error in WsClient state listener:", e);
-      }
-    }
+    this.setState("reconnecting", true);
 
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
@@ -433,6 +426,7 @@ export class WebSocketClient {
       this.socket = null;
       s.close(1000, "Clean client disconnect");
     }
+    this.reconnectAttempt = 0;
     this.setState("offline");
   }
 }
