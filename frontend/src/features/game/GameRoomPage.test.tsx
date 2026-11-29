@@ -258,10 +258,12 @@ test("receives incoming chat message and sends chat message over room socket", a
 test("transitions to voting phase on game_phase_voting and sets default mark to human", async () => {
   const room = makeDiscussionRoom();
   vi.spyOn(gameApi, "getRoom").mockResolvedValueOnce(room);
-  const castVoteSpy = vi.spyOn(gameApi, "castVote").mockResolvedValue({
-    target_participant_id: 2,
-    guess: "bot",
-  });
+  const castVoteSpy = vi
+    .spyOn(gameApi, "castVote")
+    .mockImplementation(async (_roomId, targetParticipantId, guess) => ({
+      target_participant_id: targetParticipantId,
+      guess,
+    }));
 
   await renderRoom();
 
@@ -765,4 +767,48 @@ test("FE-33: shows reconnecting banner when room socket drops and clears on reco
   });
 
   expect(container.textContent).not.toContain("Reconnecting to room…");
+});
+
+test("FE-33: applies confirmed mark from castVote response even if an older snapshot arrived mid-flight", async () => {
+  const room = makeDiscussionRoom({ state: "voting" });
+  vi.spyOn(gameApi, "getRoom").mockResolvedValueOnce(room);
+  vi.spyOn(gameApi, "getRoomMessages").mockResolvedValueOnce({ items: [] });
+
+  let resolveVote!: (res: {
+    target_participant_id: number;
+    guess: "human" | "bot";
+  }) => void;
+  vi.spyOn(gameApi, "castVote").mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        resolveVote = resolve;
+      }),
+  );
+
+  await renderRoom();
+
+  const votingCards = container.querySelectorAll(".game-voting-card");
+  const botBtn = votingCards[0]?.querySelectorAll(
+    ".game-btn-toggle",
+  )[1] as HTMLButtonElement;
+
+  await act(async () => {
+    botBtn.click();
+  });
+
+  // Stale snapshot from before the POST completed arrives on reconnect
+  await act(async () => {
+    emitRoomWs("game_snapshot", {
+      room,
+      messages: [],
+      my_votes: [],
+    } satisfies GameSnapshotPayload);
+  });
+
+  // castVote succeeds with confirmed "bot"
+  await act(async () => {
+    resolveVote({ target_participant_id: 2, guess: "bot" });
+  });
+
+  expect(botBtn.className).toContain("is-active");
 });

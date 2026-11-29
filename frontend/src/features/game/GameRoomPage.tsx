@@ -339,7 +339,11 @@ export const GameRoomPage: React.FC = () => {
     setSavingVotes((prev) => ({ ...prev, [targetId]: true }));
     setVoteError(null);
     try {
-      await gameApi.castVote(roomId, targetId, guess);
+      const saved = await gameApi.castVote(roomId, targetId, guess);
+      setVotes((prev) => ({
+        ...prev,
+        [saved?.target_participant_id ?? targetId]: saved?.guess ?? guess,
+      }));
     } catch {
       setVotes((prev) => ({ ...prev, [targetId]: previousGuess }));
       setVoteError(t("game:room.voteError"));
