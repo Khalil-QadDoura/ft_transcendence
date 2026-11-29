@@ -116,9 +116,7 @@ export const routes: RouteObject[] = [
           { path: "employer/jobs/:id/edit", element: <EmployerJobs /> },
           { path: "game", element: <GameLobbyPage /> },
           { path: "game/rooms/:id", element: <GameRoomPage /> },
-          ...pages([
-            ["employer/*", "routes.employer"],
-          ]),
+          ...pages([["employer/*", "routes.employer"]]),
           { path: "chat", element: <ConversationsPage /> },
           { path: "chat/:id", element: <ConversationsPage /> },
         ],

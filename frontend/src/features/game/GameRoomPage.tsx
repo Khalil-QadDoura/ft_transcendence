@@ -498,7 +498,9 @@ export const GameRoomPage: React.FC = () => {
                           {msg.display_label}
                           {isOwn ? ` (${t("game:room.youBadge")})` : ""}
                         </span>
-                        <span className="game-chat-text">{msg.text}</span>
+                        <span className="game-chat-text" dir="auto">
+                          {msg.text}
+                        </span>
                       </div>
                     );
                   })
@@ -512,6 +514,7 @@ export const GameRoomPage: React.FC = () => {
               >
                 <Input
                   type="text"
+                  dir="auto"
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
                   placeholder={

@@ -80,10 +80,10 @@ export const gameApi = {
   ): Promise<GameVoteResponse> {
     return apiClient<GameVoteResponse>(`/game/rooms/${roomId}/votes`, {
       method: "POST",
-      body: JSON.stringify({
+      body: {
         target_participant_id: targetParticipantId,
         guess,
-      }),
+      },
       signal: signal ?? AbortSignal.timeout(15_000),
     });
   },
