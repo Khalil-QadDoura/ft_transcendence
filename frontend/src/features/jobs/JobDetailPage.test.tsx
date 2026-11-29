@@ -83,7 +83,7 @@ describe("JobDetailPage (FE-24)", () => {
 
     expect(container.textContent).toContain("Full Stack Engineer");
     expect(container.textContent).toContain("Quantum Cloud");
-    expect(container.textContent).toContain("AED 30,000 / monthly");
+    expect(container.textContent).toContain("AED 30,000 / Monthly");
     expect(container.textContent).toContain("120 views");
     expect(container.textContent).toContain("8 candidates applied");
     expect(container.textContent).toContain(

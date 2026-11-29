@@ -9,6 +9,7 @@ import { Card } from "../../components/Card";
 import { Modal } from "../../components/Modal";
 import { Spinner } from "../../components/Spinner";
 import { Textarea } from "../../components/Textarea";
+import { formatDate } from "../../i18n";
 import { useText } from "../../i18n/useText";
 import { applyToJob, fetchJobDetail, formatSalary, recordJobView } from "./api";
 import type { Job } from "./types";
@@ -216,7 +217,10 @@ export function JobDetailPage({ currentUserId }: JobDetailPageProps) {
           to="/jobs"
           className="text-xs sm:text-sm font-medium text-ink-muted hover:text-ink flex items-center gap-1.5 focus:outline-none focus:underline"
         >
-          <span aria-hidden="true">←</span> {t("jobs.backToAllJobs")}
+          <span className="directional-icon" aria-hidden="true">
+            ←
+          </span>{" "}
+          {t("jobs.backToAllJobs")}
         </Link>
       </div>
 
@@ -245,10 +249,15 @@ export function JobDetailPage({ currentUserId }: JobDetailPageProps) {
             />
             <div className="space-y-1">
               <h1 className="text-xl sm:text-2xl font-bold text-ink leading-tight">
-                {job.title}
+                <bdi>{job.title}</bdi>
               </h1>
               <p className="text-sm font-medium text-ink-muted">
-                {companyName} {job.location && `• ${job.location}`}
+                <bdi>{companyName}</bdi>{" "}
+                {job.location && (
+                  <>
+                    <span aria-hidden="true">•</span> <bdi>{job.location}</bdi>
+                  </>
+                )}
               </p>
               <div className="flex flex-wrap items-center gap-2 pt-2">
                 <Badge variant={urgencyVariants.variant} size="sm">
@@ -259,7 +268,7 @@ export function JobDetailPage({ currentUserId }: JobDetailPageProps) {
                 </Badge>
                 {salaryText && (
                   <Badge variant="lime" size="sm">
-                    {salaryText}
+                    <bdi>{salaryText}</bdi>
                   </Badge>
                 )}
               </div>
@@ -307,7 +316,7 @@ export function JobDetailPage({ currentUserId }: JobDetailPageProps) {
             <span>
               📅{" "}
               {t("jobs.postedDate", {
-                date: new Date(job.created_at).toLocaleDateString(),
+                date: formatDate(new Date(job.created_at)),
               })}
             </span>
           )}
@@ -319,7 +328,10 @@ export function JobDetailPage({ currentUserId }: JobDetailPageProps) {
         <h2 className="text-lg font-semibold text-ink border-b border-border-subtle pb-2">
           {t("jobs.aboutTheRole")}
         </h2>
-        <div className="prose prose-sm max-w-none text-ink leading-relaxed whitespace-pre-wrap text-xs sm:text-sm">
+        <div
+          dir="auto"
+          className="prose prose-sm max-w-none text-ink leading-relaxed whitespace-pre-wrap text-xs sm:text-sm"
+        >
           {job.description}
         </div>
       </Card>
@@ -359,6 +371,7 @@ export function JobDetailPage({ currentUserId }: JobDetailPageProps) {
 
           <Textarea
             id="apply-cover-note"
+            dir="auto"
             label={t("jobs.coverNoteLabel")}
             placeholder={t("jobs.coverNotePlaceholder")}
             value={coverNote}
