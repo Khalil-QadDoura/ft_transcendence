@@ -12,8 +12,8 @@ Do not use a teammate's confirmation for someone else.
 | Member | Paragraph | Challenge account | Usage record | Final confirmation |
 | --- | --- | --- | --- | --- |
 | Zayid Elkahir | Prepared from implementation/PR evidence | Privacy drift and API integration recorded | Owner confirmation pending | Pending |
-| Khalil | Draft from owned cards | Owner input pending | Owner input pending | Pending |
-| Nader | Draft from owned cards | Owner input pending | Owner input pending | Pending |
+| Khalil Kaddoura | Supplied and incorporated | Video mutation races and row locking | Supplied and incorporated | Contribution wording confirmed; personal verification pending |
+| Nader Khalil | Confirmed with merged QA-02 update | Multi-worker concurrency and bot privacy | Supplied and incorporated | Contribution confirmed; live rehearsal pending |
 | Ahmad | Draft; unmerged screens identified | Owner input pending | Owner input pending | Pending |
 | Burhan | Draft; unmerged infrastructure identified | Owner input pending | Existing README entries; final update pending | Pending |
 
@@ -36,3 +36,10 @@ does not prove completed work.
 Documentation preparation is complete for this draft. DOC-07 remains in progress
 until the confirmations above arrive. QA-04 separately records actual teach-back
 and live-change practice; reading this file does not complete that exercise.
+
+## November 30 owner responses
+
+- [Khalil contribution and explicit personal-verification limit](https://github.com/Khalil-QadDoura/ft_transcendence/pull/109#issuecomment-7211775014).
+- [Nader contribution, challenge, tools and verification account](https://github.com/Khalil-QadDoura/ft_transcendence/pull/109#pullrequestreview-6084334133).
+
+These are the owners’ reported checks. This documentation update did not rerun their backend suites. Ahmad and Burhan confirmations, Zayid personal confirmation, final Resources completeness and GIF license remain open. The original sprint/defense dates have passed; the team must confirm the revised rehearsal/evaluation schedule.
