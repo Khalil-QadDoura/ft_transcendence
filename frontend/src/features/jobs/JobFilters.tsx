@@ -215,7 +215,7 @@ export function JobFilters({
                     e.target.value ? Number(e.target.value) : undefined,
                   )
                 }
-                className="w-full h-10 px-2.5 rounded-sm border border-border bg-surface text-ink text-sm focus:outline-none focus:ring-2 focus:ring-lime"
+                className="w-full h-10 px-2.5 rounded-sm border border-border bg-surface text-ink text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ink"
                 aria-label={t("jobs.salaryMinAria")}
               />
               <span className="text-ink-muted text-xs shrink-0">—</span>
@@ -231,7 +231,7 @@ export function JobFilters({
                     e.target.value ? Number(e.target.value) : undefined,
                   )
                 }
-                className="w-full h-10 px-2.5 rounded-sm border border-border bg-surface text-ink text-sm focus:outline-none focus:ring-2 focus:ring-lime"
+                className="w-full h-10 px-2.5 rounded-sm border border-border bg-surface text-ink text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ink"
                 aria-label={t("jobs.salaryMaxAria")}
               />
             </div>
@@ -276,7 +276,7 @@ export function JobFilters({
                     onChange={(e) =>
                       handleFieldChange("radius_km", Number(e.target.value))
                     }
-                    className="h-7 text-xs rounded-xs border border-border bg-surface px-1 text-ink focus:ring-1 focus:ring-lime focus:outline-none"
+                    className="h-7 text-xs rounded-xs border border-border bg-surface px-1 text-ink focus-visible:ring-2 focus-visible:ring-ink focus-visible:outline-hidden"
                   >
                     {radiusOptions.map((opt) => (
                       <option key={opt.value} value={opt.value}>

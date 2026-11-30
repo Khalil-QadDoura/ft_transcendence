@@ -455,7 +455,7 @@ export function GameLobbyPage() {
             </Button>
           </div>
 
-          <p className="game-waiting-hint">
+          <p className="game-waiting-hint" role="status" aria-live="polite">
             {t(canStartNow ? "startHint" : "waitingForSecond")}
           </p>
         </section>

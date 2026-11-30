@@ -86,6 +86,8 @@ export function Avatar({
 
       {status ? (
         <span
+          role="status"
+          aria-label={t("controls.status", { status: t(`controls.${status}`) })}
           title={t("controls.status", { status: t(`controls.${status}`) })}
           className={`absolute bottom-0 end-0 rounded-full ring-2 ring-surface ${statusSizeClasses} ${statusColorClasses[status]}`}
         />
