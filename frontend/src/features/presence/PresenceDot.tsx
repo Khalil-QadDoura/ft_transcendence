@@ -2,7 +2,7 @@ import React from "react";
 import { useText } from "../../i18n/useText";
 
 export interface PresenceDotProps {
-  isOnline: boolean;
+  isOnline?: boolean;
   size?: "xs" | "sm" | "md" | "lg";
   className?: string;
   showLabel?: boolean;
@@ -24,6 +24,7 @@ export const PresenceDot: React.FC<PresenceDotProps> = ({
   labelClassName = "text-xs text-ink-muted",
 }) => {
   const { t } = useText();
+  if (isOnline === undefined) return null;
   const label = t(isOnline ? "controls.online" : "controls.offline");
   const dotColorClass = isOnline ? "bg-emerald-500" : "bg-gray-400";
   const sizeClass = sizeClasses[size] || sizeClasses.sm;

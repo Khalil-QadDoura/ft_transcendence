@@ -10,8 +10,8 @@ export function useUserPresence(
   userId: number | null | undefined,
   initialOnline?: boolean,
   store: PresenceStore = presenceStore,
-): boolean {
-  // If initialOnline is provided and the store has no entry yet, seed it
+): boolean | undefined {
+  // If initialOnline is provided and no live event has arrived, seed it
   if (userId != null && initialOnline !== undefined) {
     store.seed(userId, initialOnline);
   }
@@ -27,8 +27,9 @@ export function useUserPresence(
   );
 
   const getSnapshot = useCallback(() => {
-    if (userId == null) return false;
-    return store.getPresence(userId, initialOnline ?? false);
+    if (userId == null) return undefined;
+    const cached = store.getPresence(userId);
+    return cached !== undefined ? cached : initialOnline;
   }, [userId, initialOnline, store]);
 
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);

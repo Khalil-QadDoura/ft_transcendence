@@ -27,16 +27,20 @@ export class PresenceStore {
     this.debounceMs = ms;
   }
 
-  public getPresence(userId: number, fallback = false): boolean {
-    return this.status.get(userId) ?? fallback;
+  public getPresence(userId: number): boolean | undefined;
+  public getPresence(userId: number, fallback: boolean): boolean;
+  public getPresence(userId: number, fallback?: boolean): boolean | undefined {
+    const value = this.status.get(userId);
+    return value !== undefined ? value : fallback;
   }
 
   /**
    * Seed store from REST endpoints (e.g. initial friend list or profile).
-   * Live events received via WebSocket take precedence and will not be overwritten by stale REST responses.
+   * Live events received via WebSocket take precedence and will not be overwritten by stale REST responses,
+   * while a fresh REST response may replace an earlier non-live REST value.
    */
   public seed(userId: number, isOnline: boolean): void {
-    if (this.hasLiveEvent.has(userId) || this.status.has(userId)) return;
+    if (this.hasLiveEvent.has(userId)) return;
     this.status.set(userId, isOnline);
   }
 

@@ -28,20 +28,27 @@ describe("PresenceStore (FE-12)", () => {
     vi.useRealTimers();
   });
 
-  it("returns fallback status when not seeded", () => {
+  it("returns undefined by default or fallback status when not seeded", () => {
+    expect(store.getPresence(42)).toBeUndefined();
     expect(store.getPresence(42, false)).toBe(false);
     expect(store.getPresence(42, true)).toBe(true);
   });
 
-  it("seeds initial presence and does not overwrite live event state", () => {
+  it("refreshes REST-only seeds but does not overwrite live event state", () => {
     store.seed(1, true);
     expect(store.getPresence(1)).toBe(true);
 
-    // Live event sets to false
+    // Fresh REST seed (before any live event) updates cached REST value
+    store.seed(1, false);
+    expect(store.getPresence(1)).toBe(false);
+
+    // Live event sets to true, then false
+    store.setPresence(1, true);
+    expect(store.getPresence(1)).toBe(true);
     store.setPresence(1, false, { immediate: true });
     expect(store.getPresence(1)).toBe(false);
 
-    // Stale REST seed attempt should be ignored
+    // Stale REST seed attempt should be ignored after live event
     store.seed(1, true);
     expect(store.getPresence(1)).toBe(false);
   });
@@ -211,6 +218,8 @@ describe("useUserPresence Hook & UI Components (FE-12)", () => {
     };
 
     // Pre-seed user 50 as offline in the singleton store
+    presenceStore.seed(50, false);
+
     await act(async () => {
       root.render(
         <ConversationCard conversation={mockConversation} onClick={vi.fn()} />,
@@ -219,6 +228,7 @@ describe("useUserPresence Hook & UI Components (FE-12)", () => {
 
     const dot = container.querySelector('[data-testid="presence-dot-50"]');
     expect(dot).not.toBeNull();
+    expect(dot?.getAttribute("role")).toBe("status");
     expect(dot?.classList.contains("bg-gray-400")).toBe(true);
 
     // Live update peer 50 to online
@@ -227,6 +237,40 @@ describe("useUserPresence Hook & UI Components (FE-12)", () => {
     });
 
     expect(dot?.classList.contains("bg-emerald-500")).toBe(true);
+  });
+
+  it("omits presence dot on ConversationCard when peer status is unknown (non-friend)", async () => {
+    presenceStore.reset();
+    const nonFriendConversation: ConversationItem = {
+      id: 2,
+      type: "direct",
+      title: null,
+      job_id: null,
+      job_title: null,
+      last_message_id: null,
+      last_message_content: null,
+      last_message_author_id: null,
+      unread_count: 0,
+      updated_at: new Date().toISOString(),
+      peer: {
+        id: 51,
+        display_name: "Unknown Candidate",
+        avatar_url: null,
+      },
+    };
+
+    await act(async () => {
+      root.render(
+        <ConversationCard
+          conversation={nonFriendConversation}
+          onClick={vi.fn()}
+        />,
+      );
+    });
+
+    expect(
+      container.querySelector('[data-testid="presence-dot-51"]'),
+    ).toBeNull();
   });
 
   it("immediately returns new peer cached status when switching peers without initialOnline", async () => {

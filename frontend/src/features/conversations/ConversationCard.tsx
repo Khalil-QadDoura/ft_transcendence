@@ -65,11 +65,12 @@ export const ConversationCard: React.FC<ConversationCardProps> = ({
     >
       <div className="relative shrink-0">
         <Avatar src={avatarUrl} alt={displayName} size="md" />
-        {conversation.peer && (
+        {conversation.peer && isPeerOnline !== undefined && (
           <span
             className={`absolute bottom-0 end-0 h-3 w-3 rounded-full border-2 border-surface ${
               isPeerOnline ? "bg-emerald-500" : "bg-gray-400"
             }`}
+            role="status"
             aria-label={t(
               isPeerOnline ? "controls.online" : "controls.offline",
             )}

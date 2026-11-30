@@ -413,7 +413,7 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
               >
                 <bdi>{peerDisplayName}</bdi>
               </h2>
-              {conversation?.peer && (
+              {conversation?.peer && isPeerOnline !== undefined && (
                 <span data-testid="chat-header-presence">
                   <PresenceDot isOnline={isPeerOnline} showLabel={true} />
                 </span>

@@ -36,7 +36,11 @@ function PersonView({ id }: { id: number }) {
     enabled: id > 0 && !!me.data && me.data.id !== id,
     retry: false,
   });
-  const isOnline = useUserPresence(id, profile.data?.is_online);
+  const isFriend = profile.data?.friendship_status === "accepted";
+  const livePresence = useUserPresence(
+    isFriend ? id : undefined,
+    isFriend ? profile.data?.is_online : undefined,
+  );
   if (me.data?.id === id) return <Navigate to="/profile" replace />;
   if (
     !id ||
@@ -66,6 +70,9 @@ function PersonView({ id }: { id: number }) {
       </section>
     );
   const person = profile.data;
+  const isOnline = isFriend
+    ? (livePresence ?? person.is_online)
+    : person.is_online;
   const name =
     [person.first_name, person.last_name].filter(Boolean).join(" ") ||
     t("member");
