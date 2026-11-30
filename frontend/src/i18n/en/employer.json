@@ -26,6 +26,7 @@
   "delete": "Delete",
   "editNamed": "Edit {{title}}",
   "deleteNamed": "Delete {{title}}",
+  "applicationsNamed": "Applications for {{title}}",
   "deleteTitle": "Delete this job?",
   "deleteHint": "“{{title}}” will be removed from your active listings. This action cannot be undone here.",
   "confirmDelete": "Delete job",

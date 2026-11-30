@@ -118,10 +118,6 @@ export const routes: RouteObject[] = [
             path: "employer/jobs/:id/applications",
             element: <EmployerApplicationsPage />,
           },
-          {
-            path: "my-jobs/:id/applications",
-            element: <EmployerApplicationsPage />,
-          },
           { path: "game", element: <GameLobbyPage /> },
           ...pages([
             ["employer/*", "routes.employer"],

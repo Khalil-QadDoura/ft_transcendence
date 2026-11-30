@@ -26,6 +26,7 @@
   "delete": "Sil",
   "editNamed": "{{title}} ilanını düzenle",
   "deleteNamed": "{{title}} ilanını sil",
+  "applicationsNamed": "{{title}} ilanı için başvurular",
   "deleteTitle": "Bu ilanı silmek istiyor musunuz?",
   "deleteHint": "«{{title}}» etkin ilanlarınızdan kaldırılacak. Bu işlem buradan geri alınamaz.",
   "confirmDelete": "İlanı sil",

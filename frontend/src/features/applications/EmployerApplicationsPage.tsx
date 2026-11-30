@@ -495,7 +495,9 @@ export const EmployerApplicationsPage: React.FC = () => {
                 {statusFilter === "all"
                   ? t("employerApplications.noApplicationsEmpty")
                   : t("employerApplications.noApplicationsFilter", {
-                      status: statusFilter,
+                      status:
+                        statusTabs.find((tab) => tab.id === statusFilter)
+                          ?.label ?? statusFilter,
                     })}
               </p>
             </Card>
