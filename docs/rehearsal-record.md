@@ -69,3 +69,7 @@ Browser names/versions and seed state: pending.
 Close QA-04 only after every person has completed the walkthrough and live
 change, and each unresolved gap has a named follow-up accepted by the team.
 Study material supports preparation but does not replace attendance or practice.
+
+## November 30 follow-up
+
+Nader reviewed this agenda and exercise patterns in PR #111 and reported that he prepared his module notes. No actual meeting time, attendance, live-change result or timed run was supplied. Preparation is recorded; QA-04 is not complete. The November 28 sprint deadline and November 29 defense target have passed; a revised team slot and evaluation allowance are required.
