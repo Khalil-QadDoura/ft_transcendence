@@ -127,6 +127,8 @@ describe("FE-21 Reusable UI Components", () => {
         <Avatar alt="Ahmad Radwan" size="md" status="online" />,
       );
       expect(html).toContain("AR");
+      expect(html).toContain('role="status"');
+      expect(html).toContain('aria-label="Status: online"');
       expect(html).toContain('title="Status: online"');
       expect(html).toContain("bg-success");
     });
