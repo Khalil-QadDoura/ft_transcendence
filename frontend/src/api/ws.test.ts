@@ -318,6 +318,47 @@ describe("WebSocketClient (FE-22)", () => {
     ]);
   });
 
+  it("publishes coherent attempt updates once per scheduled reconnect retry", async () => {
+    const fetchTicket = vi
+      .fn()
+      .mockResolvedValueOnce("ticket_1")
+      .mockRejectedValueOnce(new Error("Network offline"));
+    const client = new WebSocketClient({
+      fetchTicket,
+      reconnectDelays: [500, 1000],
+    });
+
+    const updates: Array<{ state: string; attempt: number | undefined }> = [];
+    client.onStateChange((state, attempt) => updates.push({ state, attempt }));
+
+    await client.connect();
+    MockWebSocket.instances[0].simulateOpen();
+
+    // First drop emits a single reconnecting event with attempt 1
+    MockWebSocket.instances[0].simulateClose(1006, "Network drop");
+    expect(updates).toEqual([
+      { state: "offline", attempt: 0 },
+      { state: "connected", attempt: 0 },
+      { state: "reconnecting", attempt: 1 },
+    ]);
+
+    // Scheduled retry fails ticket fetch and emits single attempt 2 update
+    vi.advanceTimersByTime(500);
+    await flushPromises();
+    expect(updates).toEqual([
+      { state: "offline", attempt: 0 },
+      { state: "connected", attempt: 0 },
+      { state: "reconnecting", attempt: 1 },
+      { state: "reconnecting", attempt: 2 },
+    ]);
+
+    client.disconnect();
+    expect(updates[updates.length - 1]).toEqual({
+      state: "offline",
+      attempt: 0,
+    });
+  });
+
   it("sends frame with top-level fields matching contract", async () => {
     const fetchTicket = vi.fn().mockResolvedValue("ticket_send");
     const client = new WebSocketClient({ fetchTicket });

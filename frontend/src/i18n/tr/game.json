@@ -70,6 +70,12 @@
     "roomNotFound": "Bu maç odası mevcut değil veya süresi dolmuş.",
     "backToLobby": "Lobiye Dön",
     "socketDisconnected": "Odaya yeniden bağlanılıyor…",
+    "connected": "Bağlı",
+    "reconnectingWithAttempt": "Yeniden bağlanılıyor (deneme {{count}})…",
+    "offline": "Çevrimdışı",
+    "reconnectingBanner": "Odaya yeniden bağlanılıyor (deneme {{count}})… Girişler duraklatıldı.",
+    "offlineBanner": "Bağlantı kesildi. Odaya yeniden bağlanılıyor… Girişler duraklatıldı.",
+    "inputPaused": "Bağlantı duraklatıldı…",
     "loadError": "Şu anda odayı yükleyemedik. Lütfen tekrar deneyin.",
     "loadResultsError": "Şu anda sonuçları yükleyemedik. Lütfen tekrar deneyin."
   }
