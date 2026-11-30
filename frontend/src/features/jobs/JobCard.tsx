@@ -63,7 +63,7 @@ export function JobCard({ job, userLocation, className = "" }: JobCardProps) {
             <div className="min-w-0">
               <Link
                 to={`/jobs/${job.id}`}
-                className="text-base sm:text-lg font-semibold text-ink hover:underline focus:outline-none focus:ring-2 focus:ring-lime rounded-xs block truncate"
+                className="text-base sm:text-lg font-semibold text-ink hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ink rounded-xs block truncate"
               >
                 <bdi>{job.title}</bdi>
               </Link>
@@ -84,7 +84,7 @@ export function JobCard({ job, userLocation, className = "" }: JobCardProps) {
           <Link
             to={`/jobs/${job.id}`}
             aria-label={t("jobs.viewDetails", { title: job.title })}
-            className="text-xs font-semibold text-ink-muted group-hover:text-ink shrink-0 p-1 rounded-sm focus:outline-none focus:ring-2 focus:ring-lime"
+            className="text-xs font-semibold text-ink-muted group-hover:text-ink shrink-0 p-1 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ink"
           >
             <span className="directional-icon" aria-hidden="true">
               ↗

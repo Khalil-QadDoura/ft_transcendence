@@ -421,6 +421,10 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
       <div
         ref={containerRef}
         onScroll={handleScroll}
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions text"
+        aria-label={t("chat.messages")}
         className="flex-1 overflow-y-auto px-4 py-4"
         data-testid="message-list-container"
       >

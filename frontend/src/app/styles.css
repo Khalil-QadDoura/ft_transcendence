@@ -501,7 +501,7 @@
       gap: 16px;
     }
     .hero {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       padding: 28px 24px 40px;
       gap: 40px;
       border-radius: 14px;
@@ -543,7 +543,7 @@
       display: none;
     }
     .explore-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     .explore-card {
       padding: 24px;

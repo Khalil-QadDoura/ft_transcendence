@@ -395,6 +395,18 @@ describe("ChatThread Component (FE-30)", () => {
       '[data-testid="edit-msg-input-100"]',
     );
     expect(editInput).not.toBeNull();
+    expect(editInput?.getAttribute("aria-label")).toBe("Edit message");
+    expect(editInput?.getAttribute("dir")).toBe("auto");
+    expect(
+      container
+        .querySelector('[data-testid="message-list-container"]')
+        ?.getAttribute("role"),
+    ).toBe("log");
+    expect(
+      container
+        .querySelector('[data-testid="message-list-container"]')
+        ?.getAttribute("aria-live"),
+    ).toBe("polite");
 
     await act(async () => {
       if (editInput) {
