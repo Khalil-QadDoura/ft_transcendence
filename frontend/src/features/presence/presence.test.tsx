@@ -28,6 +28,19 @@ describe("PresenceStore (FE-12)", () => {
     vi.useRealTimers();
   });
 
+  it("cancels an older offline debounce when a fresh snapshot confirms online", async () => {
+    store.seed(7, true);
+    const listener = vi.fn();
+    store.subscribe(7, listener);
+    store.setPresence(7, false);
+
+    await store.reconcile(async () => [{ user_id: 7, is_online: true }]);
+    vi.advanceTimersByTime(1500);
+
+    expect(store.getPresence(7)).toBe(true);
+    expect(listener).not.toHaveBeenCalledWith(false);
+  });
+
   it("returns undefined by default or fallback status when not seeded", () => {
     expect(store.getPresence(42)).toBeUndefined();
     expect(store.getPresence(42, false)).toBe(false);

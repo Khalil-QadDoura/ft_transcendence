@@ -168,12 +168,15 @@ export class PresenceStore {
         const nextStatus = Boolean(friend.is_online);
         const current = this.status.get(uid);
 
+        // An accepted snapshot supersedes an older pending offline transition,
+        // even when the displayed status already matches the snapshot.
+        const timer = this.debounceTimers.get(uid);
+        if (timer) {
+          clearTimeout(timer);
+          this.debounceTimers.delete(uid);
+        }
+
         if (current !== nextStatus) {
-          const timer = this.debounceTimers.get(uid);
-          if (timer) {
-            clearTimeout(timer);
-            this.debounceTimers.delete(uid);
-          }
           this.status.set(uid, nextStatus);
           this.notify(uid, nextStatus);
         }
