@@ -92,18 +92,18 @@ Decided 2026-11-04: core set = 19 points, built mostly on what the reference alr
 | M7 | Web-based game | Major | 2 | Turing Duel backend | Game UI, clear win / loss result, room history endpoint | BE + FE |
 | M8 | Multiplayer game, 3+ players | Major | 2 | Rooms of 2 to 5 | Rooms of up to 5 participants per the Turing Duel rules, state sync for all clients | BE + FE |
 | M9 | Content moderation AI | Minor | 1 | Video moderation with Whisper + OpenAI moderation | Fix the `moderation_error` enum bug; demo both approve and reject | BE |
-| M10 | Multiple languages (3+) | Minor | 1 | WOZU app had EN / AR / ID / TR | i18n with AR, EN, AZ, TR, RU, language switcher | FE |
-| M11 | Right-to-left language support | Minor | 1 | Arabic already in the language set | Full layout mirroring for AR | FE |
+| M10 | Multiple languages (3+) | Minor | 1 | WOZU app had EN / AR / ID / TR | i18n with AR, EN, AZ, TR, RU, language switcher. **Status 2026-11-29: counted** (#93, on `main`) | FE |
+| M11 | Right-to-left language support | Minor | 1 | Arabic already in the language set | Full layout mirroring for AR. **Status 2026-11-29: counted** (#93, on `main`) | FE |
 | M12 | Monitoring with Prometheus + Grafana | Major | 2 | Structured JSON logs, health endpoint | Metrics, exporters, dashboards, alerts, secured Grafana | Infra |
 
 **Buffer tier B (+5)**
 
 | Label | Module | Type | Pts | Why it is cheap | Track |
 | --- | --- | --- | --- | --- | --- |
-| M13 | WAF / ModSecurity + HashiCorp Vault | Major | 2 | Pure infrastructure, no app redesign | Infra |
+| M13 | WAF / ModSecurity + HashiCorp Vault | Major | 2 | Pure infrastructure, no app redesign. **Status 2026-11-29: counted** (WAF blocking at paranoia level 2, #94; secrets read from Vault, #103; both on `main`) | Infra |
 | M14 | Health check, status page, automated backups, recovery | Minor | 1 | Health endpoint exists; add `pg_dump` schedule and a restore runbook | Infra |
 | M15 | OAuth 2.0 (42 intra) | Minor | 1 | One login flow on top of the existing token issuing | BE + FE |
-| M16 | Additional browsers (Firefox, Safari or Edge) | Minor | 1 | Test and fix, document limits | FE |
+| M16 | Additional browsers (Firefox, Safari or Edge) | Minor | 1 | Test and fix, document limits. **Status 2026-11-29: pending** (FE-16, #112 not merged) | FE |
 
 **Added on 2026-11-04 (+2, planned total 26)**
 
@@ -219,7 +219,7 @@ Depends on: <CARD-ID>
 - Small PRs (under \~400 changed lines), one card each. Squash merge keeps one clear commit per card on `main`.
 - Everyone commits their own work from their own account; pair work uses `Co-authored-by:` lines.
 - Weekly sync (30 min, PM leads) + async daily update in the team chat: done, next, blocked. Proposed slots and outstanding confirmations are tracked in [sprint-routine.md](sprint-routine.md).
-- Review and live-change rule, set by the PO on 2026-11-08: every PR receives a review within 24 hours from someone in the other pair. After each merge, the owner makes one small live change and records what changed and how it was checked.
+- Review and live-change rule, set by the PO on 2026-11-08: every PR receives a review within 24 hours from someone in the other pair. The live-change exercise for merged cards (one small live change, recorded with what changed and how it was checked) is rehearsed in QA-04 before the defense (PO decision byul-byul, 2026-11-25); a merged card goes to Done without waiting for it.
 
 ## Related documents and decisions
 
@@ -266,12 +266,13 @@ Depends on: <CARD-ID>
 | 2026-11-19 | Vault (INF-12): HashiCorp Vault 2.2.2 in server mode, file storage, Shamir 3/2; `make` initializes and unseals it (`scripts/vault-init.sh`; keys file `scripts/vault-keys.local`, Git-ignored, a dev/defense trade-off); KV v2 at `secret/`, AppRole roles `api` and `worker` (token 1h/4h, secret-ids without TTL or use limit), each policy reads only its own path; file audit device on stdout; mlock on with memlock unlimited; no host port, no proxy route; `make vault-check` runs in CI | byul-byul | Decided; review in the INF-12 PR |
 | 2026-11-19 | Backups (INF-14, INF-15): service `backup` (pinned `db` image plus `mc` from the pinned `minio` image, non-root); one `pg_dump -Fc` of `POSTGRES_DB` and one full `mc mirror` of the bucket a day at `BACKUP_TIME` 03:00 Asia/Dubai (a sleep loop; the card's `BACKUP_CRON` became `BACKUP_TIME`); each copy verified before it is renamed from `.partial`; the newest `BACKUP_KEEP` = 7 copies of each kept; Redis, Prometheus, Grafana and Mailpit not backed up; `make restore BACKUP=<timestamp|latest>` restores before the api starts; backups on the same host only, an off-machine copy is the production step; `make backup-check` runs in CI | byul-byul | Decided; review in the INF-14 + INF-15 PR; runbook and test log in docs/disaster-recovery.md |
 | 2026-11-19 | Backup follow-up (INF-14, DOC-01): after each run, copies older than `BACKUP_MAX_AGE_DAYS` = 7 days are deleted (by the UTC timestamp in the name), then at most `BACKUP_KEEP` = 7 of each kind kept; on start, one backup at once when the newest database copy is 24 h old or more, or missing; the `backup` service starts once the api is healthy; Privacy Policy section 6 now says backups are kept for at most 7 days and then deleted | byul-byul | Decided; PR #83 follow-up; docs/disaster-recovery.md |
+| 2026-11-25 | Live-change rule changed (replaces the 2026-11-08 rule "after every merge, the owner makes one small live change"): the live-change exercise for merged cards is rehearsed in QA-04 before the defense; merged cards go to Done without waiting for it (DOC-06) | byul-byul | Decided |
 
 "Final card plan" = the plan used to set up the Trello board on 2026-11-04; its card list is in [backlog.md](backlog.md).
 
 **Front proxy, 2026-11-05**
 
-- **Decision:** nginx + ModSecurity v3 + OWASP Core Rule Set, using the `owasp/modsecurity-crs` nginx-alpine image at a pinned tag, as the only front door from day one. A script-generated self-signed certificate for `localhost` replaces Caddy's `tls internal`. The rule engine stays in `DetectionOnly` until card INF-11 switches it to blocking.
+- **Decision:** nginx + ModSecurity v3 + OWASP Core Rule Set, using the `owasp/modsecurity-crs` nginx-alpine image at a pinned tag, as the only front door from day one. A script-generated self-signed certificate for `localhost` replaces Caddy's `tls internal`. The rule engine stayed in `DetectionOnly` until card INF-11 switched it to blocking (#94).
 - **Reason:** module M13 needs ModSecurity as the only front door, and switching proxies late costs more than choosing now. Running the WAF from the first route also shows false positives while the app is being built, not on the eve of the defense.
 - **Alternatives considered:** Caddy, the reference's proxy, has the simplest configuration and automatic TLS, but no ModSecurity image from the CRS project; a WAF would mean a custom build with a third-party module. Traefik has convenient Docker label routing, but a WAF is only available through a plugin, and it adds a second routing model to explain at the defense.
 - **Owner:** byul-byul. **Approval:** Tech Lead, through review of the INF-01 PR.
