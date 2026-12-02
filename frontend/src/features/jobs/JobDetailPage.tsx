@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ApiError, getAccessToken } from "../../api/client";
 import { SessionContext } from "../../app/session";
+import { getCurrentUserId } from "../conversations/api";
 import { Avatar } from "../../components/Avatar";
 import { Badge } from "../../components/Badge";
 import { Button } from "../../components/Button";
@@ -71,8 +72,11 @@ export function JobDetailPage({ currentUserId }: JobDetailPageProps) {
     };
   }, [id, t]);
 
+  // The routed page has no identity prop; use the shared session identity.
+  // This selects the UI action only. The backend still enforces ownership.
+  const resolvedUserId = currentUserId ?? getCurrentUserId();
   const isOwnJob = Boolean(
-    job && currentUserId && job.owner_id === currentUserId,
+    job && resolvedUserId && job.owner_id === resolvedUserId,
   );
 
   const handleOpenApply = () => {

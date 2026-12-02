@@ -3,6 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../api/client";
+import * as client from "../../api/client";
 import { SessionContext } from "../../app/session";
 import * as api from "./api";
 import { JobDetailPage } from "./JobDetailPage";
@@ -67,6 +68,40 @@ describe("JobDetailPage (FE-24)", () => {
     });
     container.remove();
   });
+
+  it.each([
+    ["owner", "100", true],
+    ["another user", "101", false],
+    ["anonymous", null, false],
+  ])(
+    "resolves the %s action from the session without a route prop",
+    async (_, subject, owner) => {
+      vi.spyOn(client, "getAccessToken").mockReturnValue(
+        subject
+          ? `header.${btoa(JSON.stringify({ sub: subject }))}.signature`
+          : null,
+      );
+      vi.spyOn(api, "fetchJobDetail").mockResolvedValue(mockJob);
+      vi.spyOn(api, "recordJobView").mockResolvedValue();
+      const router = createMemoryRouter(
+        [{ path: "/jobs/:id", element: <JobDetailPage /> }],
+        { initialEntries: ["/jobs/42"] },
+      );
+      await act(async () => {
+        root.render(
+          <SessionContext value={subject ? "authenticated" : "anonymous"}>
+            <RouterProvider router={router} />
+          </SessionContext>,
+        );
+      });
+      expect(
+        Boolean(
+          container.querySelector('a[href="/employer/jobs/42/applications"]'),
+        ),
+      ).toBe(owner);
+      expect(container.textContent?.includes("Apply with Video")).toBe(!owner);
+    },
+  );
 
   it("renders job title, details, and records view on open", async () => {
     vi.spyOn(api, "fetchJobDetail").mockResolvedValue(mockJob);
