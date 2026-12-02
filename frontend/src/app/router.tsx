@@ -21,6 +21,7 @@ import { RequireSession, GuestOnly } from "./session";
 import { Welcome } from "../features/home/Welcome";
 import { ComponentPreview } from "../features/dev/ComponentPreview";
 import { MyApplicationsPage } from "../features/applications/MyApplicationsPage";
+import { EmployerApplicationsPage } from "../features/applications/EmployerApplicationsPage";
 import { JobsPage } from "../features/jobs/JobsPage";
 import { JobDetailPage } from "../features/jobs/JobDetailPage";
 import { ConversationsPage } from "../features/conversations/ConversationsPage";
@@ -115,6 +116,10 @@ export const routes: RouteObject[] = [
           { path: "employer/jobs", element: <EmployerJobs /> },
           { path: "employer/jobs/new", element: <EmployerJobs /> },
           { path: "employer/jobs/:id/edit", element: <EmployerJobs /> },
+          {
+            path: "employer/jobs/:id/applications",
+            element: <EmployerApplicationsPage />,
+          },
           { path: "game", element: <GameLobbyPage /> },
           { path: "game/rooms/:id", element: <GameRoomPage /> },
           ...pages([["employer/*", "routes.employer"]]),

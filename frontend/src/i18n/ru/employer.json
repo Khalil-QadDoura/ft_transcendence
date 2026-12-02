@@ -26,6 +26,7 @@
   "delete": "Удалить",
   "editNamed": "Изменить {{title}}",
   "deleteNamed": "Удалить {{title}}",
+  "applicationsNamed": "Заявки на «{{title}}»",
   "deleteTitle": "Удалить эту вакансию?",
   "deleteHint": "Вакансия «{{title}}» будет убрана из активных объявлений. Здесь это действие нельзя отменить.",
   "confirmDelete": "Удалить вакансию",
