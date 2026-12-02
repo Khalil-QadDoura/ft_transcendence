@@ -1,0 +1,15 @@
+/* Dynamic mode (/m). There are no colors, typefaces, radii or shadows in this file: the
+   screens take them from the theme tokens in app/styles.css through Tailwind classes and
+   the shared components, exactly like the Classic pages. What is left here only fits
+   reused Classic screens into the Dynamic frame. */
+.m-auth .auth-story {
+  display: none;
+}
+.m-auth .auth-page {
+  display: block;
+  min-block-size: 0;
+  padding: 0;
+}
+.m-reused :is(.profile-page, .empty-page, section) {
+  padding-inline: 0;
+}
