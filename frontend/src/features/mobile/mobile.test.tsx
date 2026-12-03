@@ -567,6 +567,44 @@ describe("HR feed", () => {
     expect(where(router)).toBe("/m/company/new");
   });
 
+  test.each([
+    ["en", "register"],
+    ["en", "login"],
+    ["ar", "register"],
+    ["ar", "login"],
+  ])(
+    "empty guest candidates in %s offers %s with employer return path",
+    async (language, action) => {
+      await i18n.changeLanguage(language);
+      localStorage.setItem(ROLE_KEY, "seeker");
+      const router = await render("/m/employer/hr");
+      expect(container.textContent).toContain(i18n.t("mobile:noCandidates"));
+      expect(container.querySelector("video")).toBeNull();
+      expect(requests("GET", "/api/media/feed")).toHaveLength(0);
+      const link = container.querySelector<HTMLAnchorElement>(
+        `a[href="/m/${action}?next=%2Fm%2Femployer%2Fhr"]`,
+      );
+      expect(link).not.toBeNull();
+      await click(link!);
+      expect(where(router)).toBe(`/m/${action}`);
+      expect(
+        new URLSearchParams(router.state.location.search).get("next"),
+      ).toBe("/m/employer/hr");
+      expect(readRole()).toBe("employer");
+    },
+  );
+
+  test("unavailable guest samples still offer sign-in instead of a blank page", async () => {
+    api.handler = (url) =>
+      url.pathname === "/samples/manifest.json" ? { status: 503 } : undefined;
+    await render("/m/employer/hr");
+    expect(container.textContent).toContain("No candidate videos yet");
+    expect(
+      container.querySelector('[data-testid="guest-gate"]'),
+    ).not.toBeNull();
+    expect(requests("GET", "/api/media/feed")).toHaveLength(0);
+  });
+
   test("guests see samples, never the real feed, and buttons lead to sign-up", async () => {
     api.handler = (url) =>
       url.pathname === "/samples/manifest.json"
