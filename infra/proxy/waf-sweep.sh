@@ -178,10 +178,12 @@ def token_requests(kind, value):
     if kind == "reset_token":  # auth/service.py: secrets.token_urlsafe(48), in the email link
         return [("POST /api/auth/reset-password token", "POST", "/api/auth/reset-password", {},
                  {"token": value, "new_password": pm_password()}, None),
-                ("GET /reset-password (page) token", "GET", "/reset-password", {"token": value}, None, None)]
+                ("GET /reset-password (page) token", "GET", "/reset-password", {"token": value}, None, None),
+                ("GET /m/reset-password (page) token", "GET", "/m/reset-password", {"token": value}, None, None)]
     if kind == "verify_jwt":  # email_verify JWT, 24 hours, with ver, in the email link
         return [("GET /api/auth/verify token", "GET", "/api/auth/verify", {"token": value}, None, None),
-                ("GET /verify-email (page) token", "GET", "/verify-email", {"token": value}, None, None)]
+                ("GET /verify-email (page) token", "GET", "/verify-email", {"token": value}, None, None),
+                ("GET /m/verify-email (page) token", "GET", "/m/verify-email", {"token": value}, None, None)]
     if kind == "refresh_jwt":  # refresh JWT, 30 days, no ver
         return [("POST /api/auth/refresh refresh_token", "POST", "/api/auth/refresh", {},
                  {"refresh_token": value}, None),
@@ -502,7 +504,8 @@ TOKEN_SAMPLES = {
     "oauth": "1--Isx2uWSRO-4KOE7cFlMy_gfg4TpDym03a7JZdlps",  # the state; gitleaks:allow sample from a local sweep, not a secret
 }
 
-# The ten token fields of before-crs.conf, 10050-10059: (label, kind, method, path, where, name).
+# The token fields of before-crs.conf, 10050-10059: (label, kind, method, path, where, name).
+# 10055 and 10057 cover a page and its Dynamic mode twin under /m (#113): both are listed.
 TOKEN_FIELDS = [
     ("GET /ws ARGS:ticket", "ws_ticket", "GET", "/ws", "query", "ticket"),
     ("GET /ws/game ARGS:ticket", "ws_ticket", "GET", "/ws/game", "query", "ticket"),
@@ -511,8 +514,10 @@ TOKEN_FIELDS = [
      "/api/auth/oauth/42/callback", "cookie", "oauth42_state"),
     ("POST /api/auth/reset-password ARGS:json.token", "reset_token", "POST", "/api/auth/reset-password", "json", "token"),
     ("GET /reset-password (page) ARGS:token", "reset_token", "GET", "/reset-password", "query", "token"),
+    ("GET /m/reset-password (page) ARGS:token", "reset_token", "GET", "/m/reset-password", "query", "token"),
     ("GET /api/auth/verify ARGS:token", "verify_jwt", "GET", "/api/auth/verify", "query", "token"),
     ("GET /verify-email (page) ARGS:token", "verify_jwt", "GET", "/verify-email", "query", "token"),
+    ("GET /m/verify-email (page) ARGS:token", "verify_jwt", "GET", "/m/verify-email", "query", "token"),
     ("POST /api/auth/refresh ARGS:json.refresh_token", "refresh_jwt", "POST", "/api/auth/refresh", "json", "refresh_token"),
     ("POST /api/auth/logout ARGS:json.refresh_token", "refresh_jwt", "POST", "/api/auth/logout", "json", "refresh_token"),
 ]

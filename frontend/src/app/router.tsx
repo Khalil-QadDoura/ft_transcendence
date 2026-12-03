@@ -31,6 +31,7 @@ import { VideoResumePage } from "../features/media/VideoResumePage";
 import { StatusPage } from "../features/status/StatusPage";
 import { GameRulesPage } from "../features/game/rules/GameRulesPage";
 import { GAME_RULES_PATH } from "../features/game/rules/paths";
+import { mobileRoutes } from "../features/mobile/routes";
 function ComingSoon({ title }: { title: string }) {
   const { t } = useText();
   return (
@@ -77,6 +78,8 @@ export const routes: RouteObject[] = [
   ...(import.meta.env.DEV
     ? [{ path: "/dev/components", element: <ComponentPreview /> }]
     : []),
+  // Dynamic mode (/m) and the Classic "/" redirect for visitors who chose it.
+  ...mobileRoutes,
   {
     element: <Layout />,
     children: [

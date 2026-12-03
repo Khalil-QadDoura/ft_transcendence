@@ -6,6 +6,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { LogoutButton } from "../features/auth/AuthScreens";
 import { SessionContext } from "./session";
 import { GAME_RULES_PATH } from "../features/game/rules/paths";
+import { writeUiVersion } from "../features/mobile/storage";
 export function Layout({
   languageSlot,
   unreadSlot,
@@ -57,6 +58,30 @@ export function Layout({
           <span className="language-slot">
             {languageSlot ?? <LanguageSwitcher />}
           </span>
+          {/* Below 640px only a phone icon shows (the name stays for screen readers), so
+              "Sign in" keeps its row at 360px (#113 review, Zayid's FE-02 header). */}
+          <Link
+            className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm underline"
+            to="/m"
+            onClick={() => writeUiVersion("dynamic")}
+            data-testid="dynamic-mode-link"
+          >
+            <svg
+              className="sm:hidden"
+              aria-hidden="true"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            >
+              <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
+              <path d="M11 18.5h2" />
+            </svg>
+            <span className="max-sm:sr-only">{t("mobile:dynamicMode")}</span>
+          </Link>
           {unreadSlot}
           {signedIn && <LogoutButton />}
           <Link className="button small" to={signedIn ? "/profile" : "/login"}>
