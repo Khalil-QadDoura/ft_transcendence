@@ -73,3 +73,9 @@ Study material supports preparation but does not replace attendance or practice.
 ## November 30 follow-up
 
 Nader reviewed this agenda and exercise patterns in PR #111 and reported that he prepared his module notes. No actual meeting time, attendance, live-change result or timed run was supplied. Preparation is recorded; QA-04 is not complete. The November 28 sprint deadline and November 29 defense target have passed; a revised team slot and evaluation allowance are required.
+
+## December 3 preparation checkpoint
+
+Khalil identifies **Saturday December 5, 2026** as the team test in the [#113 re-review](https://github.com/Khalil-QadDoura/ft_transcendence/pull/113). The time/timezone, attendance and college time allowance remain unconfirmed. This is a planned checkpoint, not a completed rehearsal.
+
+Main now contains Dynamic mode, presence, employer applications and the patched development dependencies. Before recording the run, fetch the final main and record its exact revision; #115 company-based job ownership and the empty guest Candidates follow-up still need review. The QA-03 draft has been updated to include the merged flows and to state that the additional applications/game segments exceed its original 25-minute core unless time is reallocated. Leave actual elapsed time and personal live-change outcomes blank until observed.
