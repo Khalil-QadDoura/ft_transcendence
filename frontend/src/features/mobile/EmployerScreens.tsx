@@ -186,15 +186,23 @@ function GuestCandidates() {
   return (
     <div className={`${feedTab} ${videos.length ? "bg-ink" : ""}`}>
       <TabHeader role="employer" title={t("candidates")} width="full" />
-      <div className="min-h-0 flex-1">
-        <VideoFeed
-          videos={videos}
-          label={t("samplesLabel")}
-          actions={() => (
-            <FeedButtons resume={{ onClick: gate }} message={gate} />
-          )}
-        />
-      </div>
+      {samples.isPending ? (
+        <Loading label={t("loading")} />
+      ) : videos.length ? (
+        <div className="min-h-0 flex-1">
+          <VideoFeed
+            videos={videos}
+            label={t("samplesLabel")}
+            actions={() => (
+              <FeedButtons resume={{ onClick: gate }} message={gate} />
+            )}
+          />
+        </div>
+      ) : (
+        <div className="p-4 md:p-6">
+          <GatePrompt role="employer" title={t("noCandidates")} />
+        </div>
+      )}
     </div>
   );
 }
