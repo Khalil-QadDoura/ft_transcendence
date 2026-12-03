@@ -1,8 +1,9 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ApiError, getAccessToken } from "../../api/client";
+import { useQuery } from "@tanstack/react-query";
+import { ApiError, getAccessToken, queryKeys } from "../../api/client";
 import { SessionContext } from "../../app/session";
-import { getCurrentUserId } from "../conversations/api";
+import { companyApi } from "../companies/api";
 import { Avatar } from "../../components/Avatar";
 import { Badge } from "../../components/Badge";
 import { Button } from "../../components/Button";
@@ -15,16 +16,18 @@ import { useText } from "../../i18n/useText";
 import { applyToJob, fetchJobDetail, formatSalary, recordJobView } from "./api";
 import type { Job } from "./types";
 
-export interface JobDetailPageProps {
-  currentUserId?: number;
-}
-
-export function JobDetailPage({ currentUserId }: JobDetailPageProps) {
+export function JobDetailPage() {
   const { t } = useText();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
   const session = useContext(SessionContext);
+  const company = useQuery({
+    queryKey: queryKeys.companies.me,
+    queryFn: ({ signal }) => companyApi.get(signal),
+    enabled: session === "authenticated",
+    retry: false,
+  });
 
   const [job, setJob] = useState<Job | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -72,11 +75,10 @@ export function JobDetailPage({ currentUserId }: JobDetailPageProps) {
     };
   }, [id, t]);
 
-  // The routed page has no identity prop; use the shared session identity.
-  // This selects the UI action only. The backend still enforces ownership.
-  const resolvedUserId = currentUserId ?? getCurrentUserId();
+  // Jobs belong to companies, whose IDs need not match their owner's user ID.
+  // The session guard also excludes cached private data after sign-out.
   const isOwnJob = Boolean(
-    job && resolvedUserId && job.owner_id === resolvedUserId,
+    session === "authenticated" && job && company.data?.id === job.owner_id,
   );
 
   const handleOpenApply = () => {

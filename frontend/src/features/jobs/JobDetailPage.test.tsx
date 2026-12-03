@@ -1,8 +1,10 @@
-import { act } from "react";
+import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError } from "../../api/client";
+import { ApiError, queryKeys } from "../../api/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { companyApi, type Company } from "../companies/api";
 import * as client from "../../api/client";
 import { SessionContext } from "../../app/session";
 import * as api from "./api";
@@ -11,7 +13,7 @@ import type { Job } from "./types";
 
 const mockJob: Job = {
   id: 42,
-  owner_id: 100,
+  owner_id: 3,
   company_name: "Quantum Cloud",
   title: "Full Stack Engineer",
   description:
@@ -31,6 +33,20 @@ const mockJob: Job = {
 };
 
 let root: Root;
+let queries: QueryClient;
+function render(children: ReactNode) {
+  root.render(
+    <QueryClientProvider client={queries}>{children}</QueryClientProvider>,
+  );
+}
+const ownCompany: Company = {
+  id: 3,
+  owner_user_id: 7,
+  name: "Employer",
+  status: "active",
+  created_at: "2026-12-03",
+  updated_at: "2026-12-03",
+};
 let container: HTMLDivElement;
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -57,6 +73,10 @@ function setNativeValue(
 describe("JobDetailPage (FE-24)", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    queries = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    vi.spyOn(companyApi, "get").mockResolvedValue(null);
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
@@ -67,15 +87,18 @@ describe("JobDetailPage (FE-24)", () => {
       root.unmount();
     });
     container.remove();
+    queries.clear();
   });
 
   it.each([
-    ["owner", "100", true],
-    ["another user", "101", false],
-    ["anonymous", null, false],
+    ["owner with distinct user/company IDs", "7", ownCompany, true],
+    ["user ID matching the job company", "3", null, false],
+    ["different company", "3", { ...ownCompany, id: 4 }, false],
+    ["anonymous", null, null, false],
   ])(
     "resolves the %s action from the session without a route prop",
-    async (_, subject, owner) => {
+    async (_, subject, company, owner) => {
+      vi.mocked(companyApi.get).mockResolvedValue(company);
       vi.spyOn(client, "getAccessToken").mockReturnValue(
         subject
           ? `header.${btoa(JSON.stringify({ sub: subject }))}.signature`
@@ -88,12 +111,16 @@ describe("JobDetailPage (FE-24)", () => {
         { initialEntries: ["/jobs/42"] },
       );
       await act(async () => {
-        root.render(
+        render(
           <SessionContext value={subject ? "authenticated" : "anonymous"}>
             <RouterProvider router={router} />
           </SessionContext>,
         );
       });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+      if (!subject) expect(companyApi.get).not.toHaveBeenCalled();
       expect(
         Boolean(
           container.querySelector('a[href="/employer/jobs/42/applications"]'),
@@ -113,7 +140,7 @@ describe("JobDetailPage (FE-24)", () => {
     );
 
     await act(async () => {
-      root.render(<RouterProvider router={router} />);
+      render(<RouterProvider router={router} />);
     });
 
     expect(container.textContent).toContain("Full Stack Engineer");
@@ -141,7 +168,7 @@ describe("JobDetailPage (FE-24)", () => {
     );
 
     await act(async () => {
-      root.render(
+      render(
         <SessionContext value="anonymous">
           <RouterProvider router={router} />
         </SessionContext>,
@@ -174,7 +201,7 @@ describe("JobDetailPage (FE-24)", () => {
     );
 
     await act(async () => {
-      root.render(
+      render(
         <SessionContext value="authenticated">
           <RouterProvider router={router} />
         </SessionContext>,
@@ -233,7 +260,7 @@ describe("JobDetailPage (FE-24)", () => {
     );
 
     await act(async () => {
-      root.render(
+      render(
         <SessionContext value="authenticated">
           <RouterProvider router={router} />
         </SessionContext>,
@@ -277,7 +304,7 @@ describe("JobDetailPage (FE-24)", () => {
     );
 
     await act(async () => {
-      root.render(
+      render(
         <SessionContext value="authenticated">
           <RouterProvider router={router} />
         </SessionContext>,
@@ -304,21 +331,26 @@ describe("JobDetailPage (FE-24)", () => {
     expect(document.body.textContent).toContain("Go to Video Resumes →");
   });
 
-  it("renders 'View Applications' link when the job is owned by current user", async () => {
+  it("does not use a cached company after the session becomes anonymous", async () => {
+    queries.setQueryData(queryKeys.companies.me, ownCompany);
     vi.spyOn(api, "fetchJobDetail").mockResolvedValue(mockJob);
     vi.spyOn(api, "recordJobView").mockResolvedValue();
-
     const router = createMemoryRouter(
-      [{ path: "/jobs/:id", element: <JobDetailPage currentUserId={100} /> }],
+      [{ path: "/jobs/:id", element: <JobDetailPage /> }],
       { initialEntries: ["/jobs/42"] },
     );
-
     await act(async () => {
-      root.render(<RouterProvider router={router} />);
+      render(
+        <SessionContext value="anonymous">
+          <RouterProvider router={router} />
+        </SessionContext>,
+      );
     });
-
-    expect(container.textContent).toContain("View Applications (8)");
-    expect(container.textContent).not.toContain("Apply with Video");
+    expect(companyApi.get).not.toHaveBeenCalled();
+    expect(
+      container.querySelector('a[href="/employer/jobs/42/applications"]'),
+    ).toBeNull();
+    expect(container.textContent).toContain("Apply with Video");
   });
 
   it("keeps focus in cover note textarea while typing multiple characters", async () => {
@@ -331,7 +363,7 @@ describe("JobDetailPage (FE-24)", () => {
     );
 
     await act(async () => {
-      root.render(
+      render(
         <SessionContext value="authenticated">
           <RouterProvider router={router} />
         </SessionContext>,
