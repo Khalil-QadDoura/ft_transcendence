@@ -126,6 +126,9 @@ The `backup` service copies the app database (`pg_dump`) and the file bucket int
 
 **AI usage (running list, incomplete until DOC-07):**
 
+- Khalil supplied this record: his backend cards (BE-01 to BE-14 and BE-34) were written and tested with Claude Code, which also checked teammate PRs and drafted reviews. His personal verification remains pending.
+- Nader supplied this record: Claude, Gemini and Codex assisted route/schema/test boilerplate, seed helpers, concurrency tests, shared contract reviews and study notes; he reports manual inspection and tests against PostgreSQL, Redis and MinIO. See the linked owner evidence in [the contribution register](docs/contributions.md).
+
 - The plan documents in `docs/` were drafted with AI assistance (Claude) and reviewed by the team.
 - The Trello card plan and card texts were drafted with Claude and approved by the Product Owner.
 - DOC-08 (the Turing Duel rules text) was written with Claude Code.
@@ -354,7 +357,67 @@ Points follow the subject: Major = 2, Minor = 1; 14 points are needed. A module 
 
 ## Individual Contributions
 
-<!-- TODO DOC-07 (Zayid): per member, what they built (features, modules, components), plus challenges faced and how they were overcome. -->
+Contributions below describe repository work as of November 26, 2026. Pending
+pull requests are identified explicitly. Each owner must confirm their paragraph,
+add their own challenge/solution example, and confirm the Resources usage record
+before DOC-07 is accepted. See [the confirmation register](docs/contributions.md).
+
+### Zayid Elkahir — Project Manager / Frontend A
+
+My scope is the frontend scaffold and application layout, form validation,
+authentication and account screens, profile/avatar integration, public profiles
+and friends, employer job management, legal-page presentation, and localization.
+I integrated these screens with Ahmad's shared API client and Khalil's user/auth
+and upload contracts, preserving server validation and authorization. I also
+maintain the board guide, sprint routine, review handoffs and study material.
+These support M1, M3 and M4; full translations/Arabic layout (M10/M11) merged in #93, and additional-browser verification (M16) remains FE-16.
+
+A concrete integration challenge was that a conflict-free merge could still break
+the build: a newer canonical privacy policy invalidated translation hashes.
+In #93 I integrated current main, updated the four translated policies and their
+manifest, and reran legal/catalog checks, 336 frontend tests and the production
+build. The language preference stays in the browser for defense, as agreed with
+Khalil; cross-device account persistence is deferred. My implementation and
+review work is not evidence that the team rehearsal has already happened.
+
+### Khalil Kaddoura, Technical Lead / Backend A
+
+I am the Technical Lead and Backend A. I built the backend base and the user side of it: the FastAPI app with the /api routes, one error format and the health check (BE-01); the 17-table schema with its SQLAlchemy models and the first Alembic migration (BE-02); sign-up with email verification, login, refresh and logout (BE-03); password change, forgot and reset (BE-04); my profile at /users/me, with account deletion (BE-05); the WebSocket layer at /ws with one-time tickets, Redis pub/sub and online presence (BE-06); intro video upload, checks, post and feed (BE-07); avatar and company logo upload with a default avatar (BE-08); login with 42 through OAuth 2.0 (BE-11); rate limits on every write route (BE-12); the backend security review with its fixes and tests (BE-13); the generated database schema diagram in this README (BE-14); and the nightly job that anonymises deleted accounts after 30 days and shows "Deleted user", as the Privacy Policy promises (BE-34).
+
+For the game I built the server side of a match: the room socket /ws/game with chat, history and a snapshot on every connect (BE-09), votes, scoring and results (BE-10), and the route that brings a player back to a running match (#89). The queue and the bots are Nader's, and the room screens are Ahmed's. My work supports M1, M2, M4, M5 and M15, the upload side of M9, and the backend of M7, M8 and M18.
+
+As Technical Lead I reviewed 45 of my teammates' pull requests (13 of Burhan's, 13 of Zayid's, 10 of Ahmed's and 9 of Nader's), and I turned on the protection rules for main with Burhan's settings: one approval and a green ci-ok before any merge. Some things my reviews found: #93 broke the frontend build once merged with main (stale privacy translations, and the 42 login texts it no longer read), the cover note in the apply form lost focus after one letter (#47), and no game vote could be saved because the request had no Content-Type (#86, #88).
+
+A challenge I met: race conditions. In BE-07 a user can keep at most 3 videos. My first version counted the user's videos, then checked the file in storage, then saved it. In his review Zayid sent two uploads at the same time against a real database: both were saved, and the user had 4 videos. In the next round he found a second race: a "post" could bring back a video that a "delete" had just removed. I fixed both the same way: every change to a user's videos first locks that user's row in PostgreSQL (SELECT ... FOR UPDATE) and then reads the video again, so two requests from the same user wait in line and other users never wait (#26, commits c5431da and 2416787). I added tests that run two requests in separate database sessions and pause one of them in the middle, in both orders. They fail on the old code and pass now (backend/tests/test_media.py, lines 463 and 707). Since then, whenever two requests can change the same thing, my cards lock the row first and test both orders, for example pictures (BE-08) and anonymisation (BE-34).
+
+Contribution wording supplied by Khalil; his personal verification remains pending.
+
+### Nader — Backend B
+
+Nader owns backend test infrastructure, companies, friends, conversations and
+messages, job search/CRUD, applications, matchmaking, moderation worker, metrics,
+health checks, demo seed data and game concurrency/disconnect work. These support
+M2/M3/M4/M5/M6/M9/M12/M14 and backend game functionality. Test isolation, message
+idempotency and concurrent game operations are concrete areas for his walkthrough;
+Nader confirmed this scope and shared a concrete challenge: preventing participant identity leaks and conflicting multi-worker updates. His solution uses per-room labels, silent pre-result reconnects, Redis locks and compare-and-swap status updates. His supplied test evidence includes disconnect, moderation and repeated two-worker concurrency tests; the reported 803-test run is his evidence, not a new run performed for this documentation update.
+
+### Ahmad — Frontend B
+
+Ahmad owns the shared API client, reusable UI components, WebSocket client, job
+search, chat, media and applications screens, and game-room frontend work. These
+support M1/M2/M3/M6/M9 and pending game modules. The job detail/apply and employer
+application screens (#47/#99) and room/reconnect screens (#86/#88/#98) are still
+open at this snapshot. His explanation of refresh/reconnect behavior and final
+contribution confirmation are requested; open work is not counted as merged.
+
+### Burhan — Product Owner / DevOps
+
+Burhan owns scope/acceptance, Docker startup, HTTPS proxy, storage/mail routing,
+CI, monitoring/alerts, Vault setup, backups/restore, legal content, game rules,
+status page and README/module inventory. Monitoring and recovery support M12/M14;
+WAF blocking and service secret consumption merged through #94/#103 for M13.
+The runbooks document recovery and configuration trade-offs; his own challenge
+example, usage record and final confirmation are still requested.
 
 ## Known limitations
 
