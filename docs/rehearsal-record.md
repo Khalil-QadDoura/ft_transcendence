@@ -1,10 +1,12 @@
 # QA-04 team walkthrough and live-change record
 
 Facilitator: Zayid Elkahir. [Card](https://trello.com/c/klr8xTp6).
-Prepared November 26, 2026. Meeting time, college demo allowance and attendance
-are unconfirmed. This is a facilitation pack; no rehearsal has been recorded.
-Target: complete before the planned November 29 defense, within the November 28
-18:00 Abu Dhabi sprint deadline. Use the reviewed QA-03 demo script.
+Updated December 5, 2026. Khalil reports the revised team schedule: testing
+December 5, fixes/study December 6–11, mock evaluation December 12, and first
+peer evaluation December 13. He proposes using the December 12 mock for QA-04.
+Exact time/timezone, college allowance and attendance remain to be recorded.
+This is the facilitation pack; use the reviewed QA-03 script and record actual
+walkthrough/live-change results during the session.
 
 ## Session agenda
 
@@ -79,3 +81,5 @@ Nader reviewed this agenda and exercise patterns in PR #111 and reported that he
 Khalil identifies **Saturday December 5, 2026** as the team test in the [#113 re-review](https://github.com/Khalil-QadDoura/ft_transcendence/pull/113). The time/timezone, attendance and college time allowance remain unconfirmed. This is a planned checkpoint, not a completed rehearsal.
 
 Main now contains Dynamic mode, presence, employer applications and the patched development dependencies. Before recording the run, fetch the final main and record its exact revision; #115 company-based job ownership and the empty guest Candidates follow-up still need review. The QA-03 draft has been updated to include the merged flows and to state that the additional applications/game segments exceed its original 25-minute core unless time is reallocated. Leave actual elapsed time and personal live-change outcomes blank until observed.
+
+December 5: #115 company-based job ownership and #117 guest Candidates recovery are merged. The initial joke removal #118 is merged too. Record the final main revision at the actual rehearsal.
