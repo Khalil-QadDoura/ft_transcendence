@@ -14,13 +14,12 @@ Do not use a teammate's confirmation for someone else.
 | Zayid Elkahir | Prepared from implementation/PR evidence | Privacy drift and API integration recorded | Owner confirmation pending | Pending |
 | Khalil Kaddoura | Supplied and incorporated | Video mutation races and row locking | Supplied and incorporated | Contribution wording confirmed; personal verification pending |
 | Nader Khalil | Confirmed with merged QA-02 update | Multi-worker concurrency and bot privacy | Supplied and incorporated | Contribution confirmed; live rehearsal pending |
-| Ahmad | Draft; unmerged screens identified | Owner input pending | Owner input pending | Pending |
-| Burhan | Draft; unmerged infrastructure identified | Owner input pending | Existing README entries; final update pending | Pending |
+| Ahmad | Draft; merged screens reconciled | Owner input pending | Owner input pending | Pending |
+| Burhan | Draft; merged infrastructure reconciled | Owner input pending | Existing README entries; final update pending | Pending |
 
 The subject requires the Resources section to describe tools used, tasks and
 parts assisted. Existing entries are retained. This register deliberately does
-not invent tool use or personal verification for teammates. The README credits
-also still need the GIF attribution/license confirmation. Source references are
+not invent tool use or personal verification for teammates. The initial joke/GIF was removed in merged PR #118; its attribution task is no longer needed. Source references are
 the dated backlog, merged implementation and linked PRs; a card assignment alone
 does not prove completed work.
 
@@ -28,9 +27,9 @@ does not prove completed work.
 
 - Collect each owner's response and replace provisional paragraphs with their
   confirmed wording; link the responses here.
-- Reconcile ownership with DOC-06 (#104) after it merges.
+- DOC-06 (#104) is merged; ownership has been reconciled with the delivered features.
 - Complete Resources references and usage record from those responses.
-- Confirm GIF attribution/license; do not invent a license.
+- Joke/GIF cleanup is complete through merged PR #118.
 - Have the PO review the final README and merge the reviewed PR.
 
 Documentation preparation is complete for this draft. DOC-07 remains in progress
@@ -42,4 +41,4 @@ and live-change practice; reading this file does not complete that exercise.
 - [Khalil contribution and explicit personal-verification limit](https://github.com/Khalil-QadDoura/ft_transcendence/pull/109#issuecomment-7211775014).
 - [Nader contribution, challenge, tools and verification account](https://github.com/Khalil-QadDoura/ft_transcendence/pull/109#pullrequestreview-6084334133).
 
-These are the owners’ reported checks. This documentation update did not rerun their backend suites. Ahmad and Burhan confirmations, Zayid personal confirmation, final Resources completeness and GIF license remain open. The original sprint/defense dates have passed; the team must confirm the revised rehearsal/evaluation schedule.
+These are the owners’ reported checks. This documentation update did not rerun their backend suites. Ahmad and Burhan confirmations, Zayid personal confirmation, final Resources completeness remain open. Khalil reports testing December 5, fixes/study December 6–11, mock evaluation December 12, and first peer evaluation December 13. Exact session times remain unconfirmed.
