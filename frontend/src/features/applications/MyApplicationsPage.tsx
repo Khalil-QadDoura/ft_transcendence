@@ -113,8 +113,9 @@ export const MyApplicationsPage: React.FC = () => {
           <button
             key={tab.id}
             type="button"
+            aria-pressed={statusFilter === tab.id}
             onClick={() => setStatusFilter(tab.id)}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ink ${
               statusFilter === tab.id
                 ? "bg-ink text-paper shadow-xs"
                 : "text-ink-muted hover:bg-surface-muted"
@@ -173,7 +174,9 @@ export const MyApplicationsPage: React.FC = () => {
             {statusFilter === "all"
               ? t("applications.noApplicationsEmpty")
               : t("applications.noApplicationsFilter", {
-                  status: statusFilter,
+                  status:
+                    tabs.find((tab) => tab.id === statusFilter)?.label ??
+                    statusFilter,
                 })}
           </p>
           <div className="mt-5">

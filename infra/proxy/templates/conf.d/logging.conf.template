@@ -6,8 +6,13 @@
 #
 # Requests whose query string can carry a token are logged without it, as method, path and
 # protocol:
-#   /verify-email, /reset-password   the token of the email links (frontend pages)
-#   /api/auth/                       the 42 login callback (code, state)
+#   /verify-email, /reset-password   the token of the email links (frontend pages), and their
+#   /m/verify-email, /m/reset-password  Dynamic mode twins: a visitor who chose Dynamic mode is
+#                                    sent there with the query, and a reload or a link opened
+#                                    there asks the proxy for it (#113)
+#   /api/auth/                       the 42 login callback (code, state); its frontend pages
+#                                    /oauth/callback and /m/oauth/callback get their tokens
+#                                    after "#", which never reaches the server
 #   /files/                          presigned URLs (X-Amz-Credential, X-Amz-Signature)
 #   /ws                              the WebSocket ticket
 # Every other request keeps its request line as sent, query included (the jobs search stays
@@ -15,7 +20,7 @@
 # becomes /50x.html when an upstream error goes to the error page, which would log the token.
 map $request_uri $log_request {
     default $request;
-    "~^(?<log_path>/(verify-email|reset-password|api/auth/|files/|ws)[^?]*)" "$request_method $log_path $server_protocol";
+    "~^(?<log_path>/((m/)?(verify-email|reset-password)|api/auth/|files/|ws)[^?]*)" "$request_method $log_path $server_protocol";
 }
 
 log_format main '$realip_remote_addr - $remote_user [$time_local] "$log_request" '

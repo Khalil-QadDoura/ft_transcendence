@@ -435,8 +435,4 @@ What does not work or is missing on `main` today (commit `a6d544f`, 2026-11-29),
 
 ## Credits
 
-The animated GIF below and its generator ([tools/make_lobby.py](tools/make_lobby.py)) were added to this repository by Zayid Elkahir.
-
-<!-- TODO DOC-07 (Zayid): confirm the author of the GIF and the license/attribution to write here. -->
-
-![Four folders dancing in the group project lobby while actual progress stays at zero.](assets/group-project-lobby.gif)
+- **Map (Dynamic mode, seeker Jobs):** [Leaflet](https://leafletjs.com/) 1.9.4, BSD-2-Clause licence. Map tiles and data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), data under the ODbL; the map shows this attribution, and the tiles come from the OpenStreetMap tile server under its [usage policy](https://operations.osmfoundation.org/policies/tiles/).

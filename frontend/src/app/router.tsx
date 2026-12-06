@@ -21,13 +21,17 @@ import { RequireSession, GuestOnly } from "./session";
 import { Welcome } from "../features/home/Welcome";
 import { ComponentPreview } from "../features/dev/ComponentPreview";
 import { MyApplicationsPage } from "../features/applications/MyApplicationsPage";
+import { EmployerApplicationsPage } from "../features/applications/EmployerApplicationsPage";
 import { JobsPage } from "../features/jobs/JobsPage";
+import { JobDetailPage } from "../features/jobs/JobDetailPage";
 import { ConversationsPage } from "../features/conversations/ConversationsPage";
 import { GameLobbyPage } from "../features/game/GameLobbyPage";
+import { GameRoomPage } from "../features/game/GameRoomPage";
 import { VideoResumePage } from "../features/media/VideoResumePage";
 import { StatusPage } from "../features/status/StatusPage";
 import { GameRulesPage } from "../features/game/rules/GameRulesPage";
 import { GAME_RULES_PATH } from "../features/game/rules/paths";
+import { mobileRoutes } from "../features/mobile/routes";
 function ComingSoon({ title }: { title: string }) {
   const { t } = useText();
   return (
@@ -74,6 +78,8 @@ export const routes: RouteObject[] = [
   ...(import.meta.env.DEV
     ? [{ path: "/dev/components", element: <ComponentPreview /> }]
     : []),
+  // Dynamic mode (/m) and the Classic "/" redirect for visitors who chose it.
+  ...mobileRoutes,
   {
     element: <Layout />,
     children: [
@@ -85,7 +91,7 @@ export const routes: RouteObject[] = [
       { path: "status", element: <StatusPage /> },
       // Public (FE-34): outside RequireSession, works for logged-out visitors.
       { path: GAME_RULES_PATH, element: <GameRulesPage /> },
-      ...pages([["jobs/:id", "routes.job"]]),
+      { path: "jobs/:id", element: <JobDetailPage /> },
       {
         element: <GuestOnly />,
         children: [
@@ -113,11 +119,13 @@ export const routes: RouteObject[] = [
           { path: "employer/jobs", element: <EmployerJobs /> },
           { path: "employer/jobs/new", element: <EmployerJobs /> },
           { path: "employer/jobs/:id/edit", element: <EmployerJobs /> },
+          {
+            path: "employer/jobs/:id/applications",
+            element: <EmployerApplicationsPage />,
+          },
           { path: "game", element: <GameLobbyPage /> },
-          ...pages([
-            ["employer/*", "routes.employer"],
-            ["game/rooms/:id", "routes.room"],
-          ]),
+          { path: "game/rooms/:id", element: <GameRoomPage /> },
+          ...pages([["employer/*", "routes.employer"]]),
           { path: "chat", element: <ConversationsPage /> },
           { path: "chat/:id", element: <ConversationsPage /> },
         ],

@@ -2,8 +2,16 @@
  * Types for Video Resume and Media Uploads (FE-25)
  */
 
-export type ModerationStatus = "pending" | "approved" | "rejected";
+export type ModerationStatus =
+  "pending" | "approved" | "rejected" | "moderation_error";
 export type LifecycleStatus = "loaded" | "posted" | "unposted" | "deleted";
+
+export interface WsVideoModeratedPayload {
+  id: number;
+  moderation_status: ModerationStatus | string;
+  lifecycle_status?: LifecycleStatus | string;
+  rejected_reason?: string | null;
+}
 
 export interface VideoUploadUrlIn {
   content_type?: string;
@@ -39,6 +47,7 @@ export interface MyVideoItem {
   size_bytes: number;
   content_type: string;
   moderation_status: ModerationStatus | string;
+  rejected_reason?: string | null;
   lifecycle_status: LifecycleStatus | string;
   created_at: string;
   updated_at: string;

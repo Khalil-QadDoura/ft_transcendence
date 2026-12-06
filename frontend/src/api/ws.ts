@@ -60,7 +60,9 @@ export class WebSocketClient {
   private hasConnectedOnce = false;
 
   private listeners = new Map<string, Set<WsEventHandler<unknown>>>();
-  private stateListeners = new Set<(state: WsConnectionState) => void>();
+  private stateListeners = new Set<
+    (state: WsConnectionState, attempt?: number) => void
+  >();
   private queryClient: QueryClient | null = null;
   private options: WsClientOptions;
 
@@ -85,25 +87,29 @@ export class WebSocketClient {
     return this.state;
   }
 
+  public getReconnectAttempt(): number {
+    return this.reconnectAttempt;
+  }
+
   /**
    * Subscribe to connection state changes. Returns an unsubscribe callback.
    */
   public onStateChange(
-    listener: (state: WsConnectionState) => void,
+    listener: (state: WsConnectionState, attempt?: number) => void,
   ): () => void {
     this.stateListeners.add(listener);
-    listener(this.state);
+    listener(this.state, this.reconnectAttempt);
     return () => {
       this.stateListeners.delete(listener);
     };
   }
 
-  private setState(newState: WsConnectionState): void {
-    if (this.state !== newState) {
+  private setState(newState: WsConnectionState, forceNotify = false): void {
+    if (this.state !== newState || forceNotify) {
       this.state = newState;
       for (const listener of this.stateListeners) {
         try {
-          listener(newState);
+          listener(newState, this.reconnectAttempt);
         } catch (e) {
           console.error("Error in WsClient state listener:", e);
         }
@@ -343,9 +349,9 @@ export class WebSocketClient {
    * Schedule reconnection with backoff: 1s, 2s, 5s, then every 10s.
    */
   private scheduleReconnect(): void {
-    this.setState("reconnecting");
     const delay = this.getReconnectDelay(this.reconnectAttempt);
     this.reconnectAttempt += 1;
+    this.setState("reconnecting", true);
 
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
@@ -420,6 +426,7 @@ export class WebSocketClient {
       this.socket = null;
       s.close(1000, "Clean client disconnect");
     }
+    this.reconnectAttempt = 0;
     this.setState("offline");
   }
 }

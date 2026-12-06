@@ -395,6 +395,18 @@ describe("ChatThread Component (FE-30)", () => {
       '[data-testid="edit-msg-input-100"]',
     );
     expect(editInput).not.toBeNull();
+    expect(editInput?.getAttribute("aria-label")).toBe("Edit message");
+    expect(editInput?.getAttribute("dir")).toBe("auto");
+    expect(
+      container
+        .querySelector('[data-testid="message-list-container"]')
+        ?.getAttribute("role"),
+    ).toBe("log");
+    expect(
+      container
+        .querySelector('[data-testid="message-list-container"]')
+        ?.getAttribute("aria-live"),
+    ).toBe("polite");
 
     await act(async () => {
       if (editInput) {
@@ -593,5 +605,46 @@ describe("ChatThread Component (FE-30)", () => {
     expect(
       container.querySelector('[data-testid="msg-status-100"]')?.textContent,
     ).toContain("✓✓");
+  });
+
+  it("omits presence indicator in chat header when peer status is unknown (non-friend)", async () => {
+    const { presenceStore } = await import("../presence/presenceStore");
+    presenceStore.reset();
+    vi.mocked(api.listMessages).mockResolvedValue({
+      items: [],
+      prev_before_id: null,
+    });
+
+    await act(async () => {
+      root.render(
+        <ChatThread
+          conversationId={10}
+          conversation={mockConversation}
+          currentUserId={1}
+        />,
+      );
+      await Promise.resolve();
+    });
+
+    expect(
+      container.querySelector('[data-testid="chat-header-presence"]'),
+    ).toBeNull();
+
+    // Known status from store renders header presence
+    await act(async () => {
+      presenceStore.seed(2, true);
+      root.render(
+        <ChatThread
+          conversationId={10}
+          conversation={mockConversation}
+          currentUserId={1}
+        />,
+      );
+    });
+
+    expect(
+      container.querySelector('[data-testid="chat-header-presence"]'),
+    ).not.toBeNull();
+    presenceStore.reset();
   });
 });

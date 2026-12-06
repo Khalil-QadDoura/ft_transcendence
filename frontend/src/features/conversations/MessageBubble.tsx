@@ -105,9 +105,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
       )}
 
       <div className="relative flex max-w-[85%] items-end gap-2 sm:max-w-[70%]">
-        {/* Action toolbar for own message (hover) */}
+        {/* Action toolbar for own message (visible on narrow touchscreens and on hover/focus on desktop) */}
         {isOwn && !isDeleted && !isEditing && (
-          <div className="mb-1 hidden items-center gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100 sm:flex">
+          <div className="mb-1 flex items-center gap-1 sm:opacity-0 sm:transition-opacity sm:duration-150 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
             {canEdit && (
               <button
                 type="button"
@@ -115,7 +115,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                   setEditContent(message.content);
                   setIsEditing(true);
                 }}
-                className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+                className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ink dark:hover:bg-gray-800 dark:hover:text-gray-200"
                 title={t("chat.editMessageTitle")}
                 aria-label={t("chat.editMessageAria")}
                 data-testid={`edit-msg-btn-${message.id}`}
@@ -125,6 +125,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
+                  aria-hidden="true"
                 >
                   <path
                     strokeLinecap="round"
@@ -138,7 +139,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+              className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-500 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ink dark:hover:bg-red-950/40 dark:hover:text-red-400"
               title={t("chat.deleteMessageTitle")}
               aria-label={t("chat.deleteMessageAria")}
               data-testid={`delete-msg-btn-${message.id}`}
@@ -148,6 +149,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
+                aria-hidden="true"
               >
                 <path
                   strokeLinecap="round"
@@ -194,9 +196,11 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
               <textarea
                 value={editContent}
                 onChange={(e) => setEditContent(e.target.value)}
+                dir="auto"
+                aria-label={t("chat.editMessageAria")}
                 maxLength={4000}
                 rows={2}
-                className="w-full resize-none rounded-lg border border-border bg-surface p-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-lime"
+                className="w-full resize-none rounded-lg border border-border bg-surface p-2 text-sm text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-lime"
                 data-testid={`edit-msg-input-${message.id}`}
                 autoFocus
               />
