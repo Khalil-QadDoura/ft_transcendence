@@ -1,7 +1,10 @@
 # QA-03 module demonstration script
 
 Owner/facilitator: Zayid Elkahir. [Card](https://trello.com/c/7WYLKAxw).
-Updated December 3, 2026 against main `3921b9d`. Khalil identifies Saturday December 5 as the team test in his [#113 review](https://github.com/Khalil-QadDoura/ft_transcendence/pull/113). The test time, college allowance and revised defense appointment are not yet confirmed.
+Updated December 6, 2026. Current integration baseline: main `2fc9d3e`.
+Khalil proposes the December 12 mock for the timed rehearsal and December 13
+for the first peer evaluation. Nader has confirmed availability for December 13,
+not December 12; exact time/timezone and college allowance remain unconfirmed.
 This is a run sheet, not evidence of a completed timed rehearsal. Owners must
 check their rows against the final merged revision. College time allowance is
 not yet confirmed; the proposed core below is 25 minutes plus questions.
@@ -61,7 +64,7 @@ the final merged revision; do not count pending PRs or promise evaluation points
 | --- | --- | --- | --- |
 | Zayid | Pending final integration | Frontend, languages, browsers, facilitation | Pending |
 | Khalil | 18ae950, code read | Corrections supplied and incorporated November 30: base/schema, auth/OAuth, WS/presence, uploads, game, security | Rows checked; live run pending |
-| Nader | 9b07e71 | Rows confirmed; candidate2 video guidance incorporated | Rows confirmed; timed run pending |
+| Nader | 9b07e71 (rows); fbaf7de, 2d467a0, 42ece52 (live checkpoints) | Rows confirmed; December 6 live-test report below | Feature rows live-verified at stated revisions; timed run pending |
 | Ahmad | Pending | Shared clients and feature screens | Pending |
 | Burhan | Pending | Infrastructure, legal/module claims, timing | Pending |
 
@@ -83,3 +86,24 @@ November 30: incorporated the 13 points in [Khalil’s response](https://github.
 #115 company-based ownership and #117 guest Candidates empty-state recovery are now merged, as is #118 joke removal. The current main baseline is `2fc9d3e`; use its job-detail Applications action for the owning company. Fetch the latest revision again for the actual demonstration.
 
 Khalil's QA-04 review reports testing December 5, fixes/study December 6–11, mock evaluation December 12 and first peer evaluation December 13. Use the proposed December 12 mock for the timed run, subject to the team's exact time and college allowance. This supersedes earlier tentative November dates; completed attendance and timings must be recorded after the run.
+
+## December 6 live evidence received
+
+[Nader's checkpoint](https://github.com/Khalil-QadDoura/ft_transcendence/pull/110#issuecomment-7454128487)
+reports actual HTTPS runs with separate Chromium sessions:
+
+| Revision / run date | Verified scope | Reported result |
+| --- | --- | --- |
+| `fbaf7de`, December 1 | Concurrent auth, friend acceptance, persisted chat send/edit/delete, parallel applications/withdrawal, complete three-player game with reloads during discussion and voting | No page/console errors or HTTP 4xx/5xx; no duplicate rooms |
+| `2d467a0`, December 3 | Live friend presence, employer applicant arrivals and withdrawal synchronization, shortlist/withdraw race, candidate feed and contact-to-chat | No page/console errors or HTTP 5xx; one expected 409 in the deliberately conflicting race |
+| `42ece52`, December 5 | Dynamic guest/authenticated routes at 390x844 and 1280x800; live cross-mode chat | No horizontal overflow, page/console errors or HTTP 4xx/5xx |
+
+These are Nader's dated feature checks, not a new run by the facilitator and not
+Firefox/Edge evidence. They precede #115/#117; verify those changes against the
+final checkout. More than 20 hard reloads per minute from one host can hit the
+shared refresh limit; normal navigation and targeted reconnect checks were below
+it in his run. Keep the rate limit enabled.
+
+The full timed demonstration, remaining owner sign-offs and confirmed time
+allowance are still required. Availability is not attendance: see the
+[December 13 availability message](https://github.com/Khalil-QadDoura/ft_transcendence/pull/111#issuecomment-7454224686).
