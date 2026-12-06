@@ -172,7 +172,7 @@ export function Section({
 }
 
 /** What a guest sees on a tab whose data needs a session. */
-export function GatePrompt({ role }: { role: Role }) {
+export function GatePrompt({ role, title }: { role: Role; title?: string }) {
   const { t } = useMobileText();
   const { pathname } = useLocation();
   const next = encodeURIComponent(pathname);
@@ -180,7 +180,7 @@ export function GatePrompt({ role }: { role: Role }) {
     <div data-testid="guest-gate">
       <EmptyState
         className="bg-surface py-10"
-        title={t("gateTitle")}
+        title={title ?? t("gateTitle")}
         description={t("gateText")}
         action={
           <div className="flex flex-col gap-2 sm:flex-row">
