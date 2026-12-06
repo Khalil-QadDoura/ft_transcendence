@@ -77,3 +77,9 @@ November 30: incorporated the 13 points in [Khalil’s response](https://github.
 - Dynamic mode can be shown as a second layout. Its guest samples folder intentionally contains no committed clips. Use only presenter-owned/authorized local clips as described in `frontend/docs/sample-videos.md`; do not claim an empty sample view is a real candidate feed. The empty guest Candidates follow-up is being reviewed separately.
 - Legal content is now dated December 1 in the Dynamic-mode privacy update. Keep any pending translation review notices until their actual owner confirms the new strings.
 - The December 5 team test is preparation, not evidence that QA-03/QA-04 already happened. Record elapsed time, real attendees, failures and live changes after the session.
+
+## December 5 closeout update
+
+#115 company-based ownership and #117 guest Candidates empty-state recovery are now merged, as is #118 joke removal. The current main baseline is `2fc9d3e`; use its job-detail Applications action for the owning company. Fetch the latest revision again for the actual demonstration.
+
+Khalil's QA-04 review reports testing December 5, fixes/study December 6–11, mock evaluation December 12 and first peer evaluation December 13. Use the proposed December 12 mock for the timed run, subject to the team's exact time and college allowance. This supersedes earlier tentative November dates; completed attendance and timings must be recorded after the run.
