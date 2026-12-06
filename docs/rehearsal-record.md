@@ -83,3 +83,17 @@ Khalil identifies **Saturday December 5, 2026** as the team test in the [#113 re
 Main now contains Dynamic mode, presence, employer applications and the patched development dependencies. Before recording the run, fetch the final main and record its exact revision; #115 company-based job ownership and the empty guest Candidates follow-up still need review. The QA-03 draft has been updated to include the merged flows and to state that the additional applications/game segments exceed its original 25-minute core unless time is reallocated. Leave actual elapsed time and personal live-change outcomes blank until observed.
 
 December 5: #115 company-based job ownership and #117 guest Candidates recovery are merged. The initial joke removal #118 is merged too. Record the final main revision at the actual rehearsal.
+
+## December 6 availability and feature evidence
+
+[Nader confirmed availability for December 13](https://github.com/Khalil-QadDoura/ft_transcendence/pull/111#issuecomment-7454224686),
+with exact time/timezone still to be agreed. This differs from Khalil's proposed
+December 12 mock. Do not record either as an agreed team meeting or completed
+attendance until the team confirms the slot and the session occurs.
+
+Nader also supplied [live multi-user evidence](https://github.com/Khalil-QadDoura/ft_transcendence/pull/110#issuecomment-7454128487)
+for December 1 auth/chat/applications/game at `fbaf7de`, December 3
+presence/applicant synchronization at `2d467a0`, and December 5 Dynamic mode at
+`42ece52`. The QA-03 script records the scope and expected conflict response.
+These feature checks improve demo readiness but do not establish any member's
+unseen live change, cross-module explanation or the full timed rehearsal.
