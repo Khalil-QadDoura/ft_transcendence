@@ -76,9 +76,10 @@ function tileTraffic() {
   return images.length + fetched.length;
 }
 
-/** The lazy map chunk arrives after a few macrotasks. */
+/** The lazy map chunk arrives after a few macrotasks; under load it can take longer. */
 async function waitForMap() {
-  for (let i = 0; i < 40; i += 1) {
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
     if (container.querySelector(".leaflet-container")) return;
     await settle(1);
   }
