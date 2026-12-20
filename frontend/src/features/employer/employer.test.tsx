@@ -1,13 +1,27 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { employerApi, jobForm, type OwnedJob } from "./api";
+import { OwnedJobGate } from "./CompanyGate";
 import { EmployerJobs } from "./EmployerJobs";
 import { ApiError } from "../../api/client";
+import { SessionContext } from "../../app/session";
+import { companyApi, type Company } from "../companies/api";
 import i18n from "../../i18n";
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+const company: Company = {
+  id: 1,
+  owner_user_id: 5,
+  name: "Example",
+  status: "active",
+  created_at: "2026-11-01T00:00:00Z",
+  updated_at: "2026-11-01T00:00:00Z",
+};
+beforeEach(() => {
+  vi.spyOn(companyApi, "get").mockResolvedValue(company);
+});
 afterEach(() => vi.restoreAllMocks());
 const values = {
   title: "Engineer",
@@ -58,13 +72,26 @@ async function mount(path = "/employer/jobs") {
   await act(async () =>
     root.render(
       <QueryClientProvider client={cache}>
-        <MemoryRouter initialEntries={[path]}>
-          <Routes>
-            <Route path="/employer/jobs" element={<EmployerJobs />} />
-            <Route path="/employer/jobs/new" element={<EmployerJobs />} />
-            <Route path="/employer/jobs/:id/edit" element={<EmployerJobs />} />
-          </Routes>
-        </MemoryRouter>
+        <SessionContext value="authenticated">
+          <MemoryRouter initialEntries={[path]}>
+            <Routes>
+              <Route path="/employer/jobs" element={<EmployerJobs />} />
+              <Route path="/employer/jobs/new" element={<EmployerJobs />} />
+              <Route
+                path="/employer/jobs/:id/edit"
+                element={<EmployerJobs />}
+              />
+              <Route
+                path="/employer/jobs/:id/applications"
+                element={
+                  <OwnedJobGate>
+                    <p data-testid="applications">Applications page</p>
+                  </OwnedJobGate>
+                }
+              />
+            </Routes>
+          </MemoryRouter>
+        </SessionContext>
       </QueryClientProvider>,
     ),
   );
@@ -153,7 +180,60 @@ test("retranslates a failed deletion without closing the dialog or retrying it",
     await i18n.changeLanguage("en");
   }
 });
-test("explains the active-company requirement", async () => {
+test.each(["/employer/jobs", "/employer/jobs/new", "/employer/jobs/19/edit"])(
+  "%s without a company shows the create prompt and never calls GET /jobs/mine",
+  async (path) => {
+    vi.mocked(companyApi.get).mockResolvedValue(null);
+    const list = vi.spyOn(employerApi, "list").mockResolvedValue([]);
+    const { div, close } = await mount(path);
+    try {
+      expect(div.textContent).toContain("An active company profile");
+      expect(div.querySelector('a[href="/company"]')?.textContent).toBe(
+        "Create company",
+      );
+      expect(div.querySelector("form")).toBeNull();
+      expect(list).not.toHaveBeenCalled();
+    } finally {
+      await close();
+    }
+  },
+);
+test("job applications without a company: no GET /jobs/mine, no applications page", async () => {
+  vi.mocked(companyApi.get).mockResolvedValue(null);
+  const list = vi.spyOn(employerApi, "list").mockResolvedValue([]);
+  const { div, close } = await mount("/employer/jobs/39/applications");
+  try {
+    expect(
+      div.querySelector('[data-testid="company-required"]'),
+    ).not.toBeNull();
+    expect(div.querySelector('[data-testid="applications"]')).toBeNull();
+    expect(list).not.toHaveBeenCalled();
+  } finally {
+    await close();
+  }
+});
+test("job applications of another company's job never load", async () => {
+  vi.spyOn(employerApi, "list").mockResolvedValue([job]);
+  const { div, close } = await mount("/employer/jobs/39/applications");
+  try {
+    expect(
+      div.querySelector('[data-testid="job-not-owned"]')?.textContent,
+    ).toContain("not one of your company's listings");
+    expect(div.querySelector('[data-testid="applications"]')).toBeNull();
+  } finally {
+    await close();
+  }
+});
+test("job applications of an owned job open the page", async () => {
+  vi.spyOn(employerApi, "list").mockResolvedValue([job]);
+  const { div, close } = await mount(`/employer/jobs/${job.id}/applications`);
+  try {
+    expect(div.querySelector('[data-testid="applications"]')).not.toBeNull();
+  } finally {
+    await close();
+  }
+});
+test("explains the active-company requirement when the company goes away meanwhile", async () => {
   vi.spyOn(employerApi, "list").mockRejectedValue(
     new ApiError(404, "not_found", "Active company not found"),
   );
@@ -191,6 +271,32 @@ test("creates a draft with the backend payload and returns to the list", async (
         salary_amount: null,
       }),
       undefined,
+    );
+  } finally {
+    await close();
+  }
+});
+// Sweep finding: a job the WAF refuses names the filter, not a generic failure.
+test("a job save the WAF blocks shows the security filter message", async () => {
+  vi.spyOn(employerApi, "list").mockResolvedValue([]);
+  vi.spyOn(employerApi, "save").mockRejectedValue(
+    new ApiError(403, "waf_blocked", "blocked"),
+  );
+  const { div, close } = await mount("/employer/jobs/new");
+  try {
+    for (const name of ["title", "latitude", "longitude"] as const) {
+      div.querySelector<HTMLInputElement>(`[name="${name}"]`)!.value =
+        values[name];
+    }
+    await act(async () => {
+      div
+        .querySelector("form")!
+        .dispatchEvent(
+          new Event("submit", { bubbles: true, cancelable: true }),
+        );
+    });
+    expect(div.querySelector('[role="alert"]')?.textContent).toBe(
+      "This text was blocked by the security filter. Please rephrase it and try again.",
     );
   } finally {
     await close();

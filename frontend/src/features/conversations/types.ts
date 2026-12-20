@@ -47,6 +47,8 @@ export interface MessageItem {
   edited_at?: string | null;
   deleted_at?: string | null;
   created_at: string;
+  /** Client only: the proxy's WAF refused this text, so a retry would be refused again. */
+  blocked?: boolean;
 }
 
 export interface MessagesPage {

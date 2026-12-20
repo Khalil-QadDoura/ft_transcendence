@@ -11,6 +11,7 @@
   "loadError": "We could not load your jobs.",
   "retry": "Try again",
   "missing": "This job is no longer available to edit.",
+  "notOwned": "This job is not one of your company's listings.",
   "back": "Back to your jobs",
   "changed": "This job or company changed. Reload your jobs before trying again.",
   "actionError": "That action did not complete. Please try again.",

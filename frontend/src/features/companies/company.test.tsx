@@ -344,3 +344,35 @@ test("JobCard renders company initials when company_logo_url is null", async () 
   expect(container.querySelector("img")).toBeNull();
   expect(container.querySelector(".rounded-full")?.textContent).toBe("AD");
 });
+
+// Sweep finding: a create or save the WAF refuses names the filter, not a generic failure.
+test("company create and save blocked by the WAF show the security filter message", async () => {
+  vi.spyOn(companyApi, "get").mockResolvedValue(null);
+  vi.spyOn(companyApi, "create").mockRejectedValue(
+    new ApiError(403, "waf_blocked", "blocked"),
+  );
+  await renderPage();
+  await clickButtonByText("Create company");
+  await fill("name", "Abu Dhabi Robotics");
+  await fill("description", "<script>alert(1)</script>");
+  await fill("country", "UAE");
+  await fill("city", "Abu Dhabi");
+  await fill("district", "Al Maryah");
+  await submitForm();
+  expect(container.textContent).toContain(
+    "This text was blocked by the security filter. Please rephrase it and try again.",
+  );
+});
+
+test("company edit blocked by the WAF shows the security filter message", async () => {
+  vi.spyOn(companyApi, "get").mockResolvedValue(sampleCompany);
+  vi.spyOn(companyApi, "patch").mockRejectedValue(
+    new ApiError(403, "waf_blocked", "blocked"),
+  );
+  await renderPage();
+  await fill("city", "<script>alert(1)</script>");
+  await submitForm();
+  expect(container.textContent).toContain(
+    "This text was blocked by the security filter. Please rephrase it and try again.",
+  );
+});

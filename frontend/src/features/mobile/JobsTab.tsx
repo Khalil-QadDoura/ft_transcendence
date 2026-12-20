@@ -6,6 +6,7 @@ import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { Tabs } from "../../components/Tabs";
 import { useText } from "../../i18n/useText";
+import { isWafBlocked, WAF_MESSAGE_KEY } from "../../lib/waf";
 import { fetchOpenJobs } from "../jobs/api";
 import { JobFilters } from "../jobs/JobFilters";
 import type {
@@ -97,6 +98,10 @@ export function SeekerJobs() {
   function update(next: JobSearchFilters) {
     setParams(paramsFrom(next, params.get("view")), { replace: true });
   }
+  function reset() {
+    setParams(paramsFrom({}, params.get("view")), { replace: true });
+    setLocationError(null);
+  }
   function show(next: View) {
     setParams(paramsFrom(filters, next === "map" ? "map" : null), {
       replace: true,
@@ -152,6 +157,14 @@ export function SeekerJobs() {
 
   const list = jobs.isPending ? (
     <Loading label={t("loading")} />
+  ) : jobs.isError && isWafBlocked(jobs.error) ? (
+    // The WAF refused the search text: a retry would send it again, so offer a reset.
+    <Notice className="flex flex-wrap items-center justify-between gap-2">
+      <p className="m-0">{tc(WAF_MESSAGE_KEY)}</p>
+      <Button variant="secondary" size="sm" onClick={reset}>
+        {tc("jobs.resetAllFilters")}
+      </Button>
+    </Notice>
   ) : jobs.isError ? (
     <Notice className="flex flex-wrap items-center justify-between gap-2">
       <p className="m-0">{t("loadError")}</p>
@@ -236,10 +249,7 @@ export function SeekerJobs() {
         <JobFilters
           filters={filters}
           onChange={update}
-          onReset={() => {
-            setParams(paramsFrom({}, params.get("view")), { replace: true });
-            setLocationError(null);
-          }}
+          onReset={reset}
           userLocation={userLocation}
           onRequestLocation={locate}
           onClearLocation={() => {

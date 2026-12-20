@@ -11,6 +11,7 @@ import { Textarea } from "../../components/Textarea";
 import { Button } from "../../components/Button";
 import { ApiError, queryKeys } from "../../api/client";
 import { applyServerValidation } from "../../lib/server-validation";
+import { saveErrorKey } from "../../lib/waf";
 import { createProfilePatchSchema } from "./schemas";
 import {
   changedProfile,
@@ -209,7 +210,7 @@ function ProfileEditor({ profile }: { profile: Profile }) {
         )
       )
         return;
-      setError("root.server", { message: "saveError" });
+      setError("root.server", { message: saveErrorKey(error, "saveError") });
     }
   });
   return (

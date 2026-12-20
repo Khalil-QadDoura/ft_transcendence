@@ -424,19 +424,21 @@ describe("tabs", () => {
 
   test("My jobs splits Open and Closed and has a create button", async () => {
     api.handler = (url) =>
-      url.pathname === "/api/jobs/mine"
-        ? {
-            body: [
-              { id: 1, title: "Cook", status: "open", applications_count: 2 },
-              {
-                id: 2,
-                title: "Driver",
-                status: "draft",
-                applications_count: 0,
-              },
-            ],
-          }
-        : undefined;
+      url.pathname === "/api/companies/me"
+        ? { body: company }
+        : url.pathname === "/api/jobs/mine"
+          ? {
+              body: [
+                { id: 1, title: "Cook", status: "open", applications_count: 2 },
+                {
+                  id: 2,
+                  title: "Driver",
+                  status: "draft",
+                  applications_count: 0,
+                },
+              ],
+            }
+          : undefined;
     await render("/m/employer/jobs", "authenticated");
     const titles = () =>
       Array.from(container.querySelectorAll('[data-testid="job-title"]')).map(
@@ -454,6 +456,37 @@ describe("tabs", () => {
       "/m/employer/jobs/new",
     );
   });
+  test("My jobs without a company asks for one and never calls GET /api/jobs/mine", async () => {
+    // GET /api/companies/me answers 200 null for a user without a company.
+    api.handler = (url) =>
+      url.pathname === "/api/companies/me" ? { body: null } : undefined;
+    await render("/m/employer/jobs", "authenticated");
+    expect(find("h3", "Create your company to post jobs.")).toBeTruthy();
+    expect(find("a", "Create company").getAttribute("href")).toBe(
+      "/m/company/new",
+    );
+    expect(requests("GET", "/api/companies/me")).toHaveLength(1);
+    expect(requests("GET", "/api/jobs/mine")).toHaveLength(0);
+  });
+
+  test.each([
+    "/m/employer/jobs/new",
+    "/m/employer/jobs/4/edit",
+    "/m/employer/jobs/4/applications",
+  ])(
+    "%s without a company shows the company prompt and no employer request",
+    async (path) => {
+      api.handler = (url) =>
+        url.pathname === "/api/companies/me" ? { body: null } : undefined;
+      await render(path, "authenticated");
+      expect(
+        container.querySelector('[data-testid="company-required"]'),
+      ).not.toBeNull();
+      expect(find("a", "Create company").getAttribute("href")).toBe("/company");
+      expect(requests("GET", "/api/jobs/mine")).toHaveLength(0);
+      expect(requests("GET", "/api/jobs/4/applications")).toHaveLength(0);
+    },
+  );
 });
 
 describe("role switch sheet", () => {

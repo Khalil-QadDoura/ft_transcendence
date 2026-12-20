@@ -11,6 +11,7 @@
   "loadError": "Vakansiyalarınızı yükləmək alınmadı.",
   "retry": "Yenidən cəhd et",
   "missing": "Bu vakansiyanı artıq dəyişmək mümkün deyil.",
+  "notOwned": "Bu vakansiya şirkətinizin elanlarından deyil.",
   "back": "Vakansiyalarınıza qayıt",
   "changed": "Vakansiya və ya şirkət dəyişib. Yenidən cəhddən əvvəl vakansiyaları yeniləyin.",
   "actionError": "Əməliyyat tamamlanmadı. Yenidən cəhd edin.",

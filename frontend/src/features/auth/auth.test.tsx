@@ -150,6 +150,23 @@ test("registration explains an existing verified account and retains the sign-in
   ).toBe(false);
 });
 
+// Sweep finding: the WAF's 403 is not "verify your email".
+test("registration blocked by the WAF shows the security filter message", async () => {
+  vi.mocked(client.register).mockRejectedValue(
+    new AuthError(403, {
+      error: { code: "waf_blocked", detail: "blocked" },
+    }),
+  );
+  await render("/register");
+  await fill("email", "ana@example.com");
+  await fill("password", "correct horse");
+  await fill("confirm", "correct horse");
+  await submit();
+  expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+    "This text was blocked by the security filter. Please rephrase it and try again.",
+  );
+});
+
 test("empty login password stays in the form without making a request", async () => {
   await render("/login");
   await fill("email", "ana@example.com");

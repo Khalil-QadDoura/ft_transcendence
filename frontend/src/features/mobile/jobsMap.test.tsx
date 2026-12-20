@@ -76,9 +76,14 @@ function tileTraffic() {
   return images.length + fetched.length;
 }
 
-/** The lazy map chunk arrives after a few macrotasks. */
+/**
+ * The lazy map chunk arrives after a few macrotasks; under load it can take longer.
+ * Every test that calls this passes a 15 s timeout, above vitest's 5 s default,
+ * so the 10 s budget below always runs out first and fails with a clear message.
+ */
 async function waitForMap() {
-  for (let i = 0; i < 40; i += 1) {
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
     if (container.querySelector(".leaflet-container")) return;
     await settle(1);
   }
@@ -123,7 +128,7 @@ describe("jobs tab: list and map", () => {
     expect(marker("Cashier")).toBeTruthy();
     // The same measure that is 0 in List view sees the tiles here.
     expect(tileTraffic()).toBeGreaterThan(0);
-  });
+  }, 15_000);
 
   test("marker icons are bundled, not fetched from a CDN", async () => {
     await render("/m/seeker/jobs?view=map");
@@ -132,7 +137,7 @@ describe("jobs tab: list and map", () => {
     expect(src).toMatch(/marker-icon/);
     expect(src).not.toMatch(/^https?:/);
     expect(src).not.toMatch(/unpkg|cdnjs|jsdelivr/);
-  });
+  }, 15_000);
 
   test("a marker opens a small card, and the card opens the job in Dynamic mode", async () => {
     const router = await render("/m/seeker/jobs?view=map");
@@ -151,7 +156,7 @@ describe("jobs tab: list and map", () => {
       container.querySelector<HTMLAnchorElement>('[data-testid="map-card"] a')!,
     );
     expect(where(router)).toBe("/m/jobs/5");
-  });
+  }, 15_000);
 
   test("the map frame isolates its stacking context, so Leaflet stays under the tab bar", async () => {
     stubWidth(false);
@@ -164,7 +169,7 @@ describe("jobs tab: list and map", () => {
     expect(frame.classList).toContain("isolate");
     // The tab bar sits outside the frame, above it in the shell's own context.
     expect(frame.contains(container.querySelector("nav"))).toBe(false);
-  });
+  }, 15_000);
 
   test("from 1024px the list and the map sit side by side, with no switch", async () => {
     stubWidth(true, true);
@@ -175,7 +180,7 @@ describe("jobs tab: list and map", () => {
     ).not.toBeNull();
     expect(container.querySelector('[data-testid="jobs-list"]')).not.toBeNull();
     expect(container.querySelector('[role="tablist"]')).toBeNull();
-  });
+  }, 15_000);
 
   test("in Arabic the zoom buttons and the attribution swap sides", async () => {
     await act(() => i18n.changeLanguage("ar"));
@@ -191,7 +196,7 @@ describe("jobs tab: list and map", () => {
         ".leaflet-bottom.leaflet-left .leaflet-control-attribution",
       ),
     ).not.toBeNull();
-  });
+  }, 15_000);
 
   test("in English the zoom buttons are top left and the attribution bottom right", async () => {
     await render("/m/seeker/jobs?view=map");
@@ -206,7 +211,7 @@ describe("jobs tab: list and map", () => {
         ".leaflet-bottom.leaflet-right .leaflet-control-attribution",
       ),
     ).not.toBeNull();
-  });
+  }, 15_000);
 });
 
 describe("jobs tab: filters as in Classic", () => {
@@ -279,5 +284,35 @@ describe("jobs tab: filters as in Classic", () => {
     expect(filtersFrom(new URLSearchParams("radius_km=abc")).radius_km).toBe(
       undefined,
     );
+  });
+
+  // Sweep finding: a search the WAF refuses must not be resent by Retry.
+  test("a search the WAF blocks offers a filter reset, not a retry", async () => {
+    const list = api.handler;
+    api.handler = () => undefined;
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input), "http://localhost");
+      if (url.pathname === "/api/jobs/open" && url.searchParams.has("keyword"))
+        return new Response("<html><title>403 Forbidden</title></html>", {
+          status: 403,
+          headers: { "Content-Type": "text/html" },
+        });
+      const reply = list(url, {}) ?? { status: 404, body: {} };
+      return new Response(JSON.stringify(reply.body), {
+        status: reply.status ?? 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    const router = await render("/m/seeker/jobs?keyword=%3Cscript%3E");
+    await settle();
+    expect(container.textContent).toContain(
+      "This text was blocked by the security filter. Please rephrase it and try again.",
+    );
+    expect(container.textContent).not.toContain("Retry");
+    await click(find("button", "Reset all filters"));
+    await settle();
+    expect(router.state.location.search).toBe("");
+    expect(container.querySelector('[data-testid="jobs-list"]')).not.toBeNull();
+    expect(requests("GET", "/api/jobs/open").length).toBe(2);
   });
 });

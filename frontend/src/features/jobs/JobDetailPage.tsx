@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ApiError, getAccessToken, queryKeys } from "../../api/client";
 import { SessionContext } from "../../app/session";
 import { companyApi } from "../companies/api";
+import { isWafBlocked, WAF_MESSAGE_KEY } from "../../lib/waf";
 import { Avatar } from "../../components/Avatar";
 import { Badge } from "../../components/Badge";
 import { Button } from "../../components/Button";
@@ -114,7 +115,10 @@ export function JobDetailPage() {
         setJob({ ...job, applications_count: job.applications_count + 1 });
       }
     } catch (err) {
-      if (err instanceof ApiError) {
+      if (isWafBlocked(err)) {
+        // The WAF's 403 is not the API's "own job" 403: the cover note was refused.
+        setApplyError({ message: t(WAF_MESSAGE_KEY) });
+      } else if (err instanceof ApiError) {
         const detailCode =
           typeof err.detail === "object" &&
           err.detail !== null &&

@@ -132,8 +132,8 @@ export function MobileChats({ role }: { role: Role }) {
   );
 }
 
-// Settings: language, account, friends, the game, system status, the switch back to
-// Classic mode (the only way out of Dynamic mode), and log out.
+// Settings: language, account, friends, the game, system status, the legal pages, the
+// switch back to Classic mode (the only way out of Dynamic mode), and log out.
 export function MobileSettings() {
   const { t } = useMobileText();
   const session = useContext(SessionContext);
@@ -180,6 +180,8 @@ export function MobileSettings() {
           <Row icon={<ListIcon />} title={t("gameRules")} to="/m/game/rules" />
         )}
         <Row icon={<ShieldIcon />} title={t("systemStatus")} to="/m/status" />
+        <Row icon={<DocumentIcon />} title={t("termsTitle")} to="/m/terms" />
+        <Row icon={<ShieldIcon />} title={t("privacyPolicy")} to="/m/privacy" />
         <Row
           icon={<DocumentIcon />}
           title={t("classicMode")}

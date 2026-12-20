@@ -403,4 +403,40 @@ describe("JobDetailPage (FE-24)", () => {
 
     expect(textarea?.value).toBe("Hello");
   });
+
+  // Sweep finding: the WAF's 403 is not the API's "your own job" 403.
+  it("shows the security filter message when the WAF blocks the cover note", async () => {
+    vi.spyOn(api, "fetchJobDetail").mockResolvedValue(mockJob);
+    vi.spyOn(api, "recordJobView").mockResolvedValue();
+    vi.spyOn(api, "applyToJob").mockRejectedValue(
+      new ApiError(403, "waf_blocked", "blocked"),
+    );
+    const router = createMemoryRouter(
+      [{ path: "/jobs/:id", element: <JobDetailPage /> }],
+      { initialEntries: ["/jobs/42"] },
+    );
+    await act(async () => {
+      render(
+        <SessionContext value="authenticated">
+          <RouterProvider router={router} />
+        </SessionContext>,
+      );
+    });
+    const applyButton = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.includes("Apply with Video"),
+    );
+    await act(async () => {
+      applyButton?.click();
+    });
+    const submitBtn = Array.from(document.querySelectorAll("button")).find(
+      (b) => b.textContent?.includes("Submit Application"),
+    );
+    await act(async () => {
+      submitBtn?.click();
+    });
+    expect(document.body.textContent).toContain(
+      "This text was blocked by the security filter. Please rephrase it and try again.",
+    );
+    expect(document.body.textContent).not.toContain("your own");
+  });
 });

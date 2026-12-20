@@ -220,3 +220,20 @@ test("background refresh failure keeps the editor and unsaved draft mounted", as
     container.querySelector<HTMLInputElement>('[name="position"]')!.value,
   ).toBe("Unsaved draft");
 });
+
+// Sweep finding: a save the WAF refuses names the filter, not a generic failure.
+test("a save the WAF blocks shows the security filter message", async () => {
+  vi.spyOn(profileApi, "get").mockResolvedValue(original);
+  vi.spyOn(profileApi, "patch").mockRejectedValue(
+    new ApiError(403, "waf_blocked", "blocked"),
+  );
+  await render();
+  await fill("position", "<script>alert(1)</script>");
+  await submit();
+  expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+    "This text was blocked by the security filter. Please rephrase it and try again.",
+  );
+  expect(
+    container.querySelector<HTMLInputElement>('[name="position"]')!.value,
+  ).toBe("<script>alert(1)</script>");
+});

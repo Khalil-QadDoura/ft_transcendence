@@ -107,6 +107,21 @@ test("expired reset remains on the page with a fresh-link action", async () => {
   expect(container.querySelector('a[href="/forgot-password"]')).not.toBeNull();
 });
 
+// Sweep finding: the WAF's 403 names the filter on account forms too.
+test("a password change the WAF blocks shows the security filter message", async () => {
+  vi.spyOn(accountApi, "change").mockRejectedValue(
+    new ApiError(403, "waf_blocked", "blocked"),
+  );
+  await render("/settings");
+  await fill("current_password", "old-password");
+  await fill("new_password", "new-password");
+  await fill("confirm", "new-password");
+  await submit();
+  expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+    "This text was blocked by the security filter. Please rephrase it and try again.",
+  );
+});
+
 test.each(["ar", "az", "tr", "ru"])(
   "%s translates a wrong current password and keeps entered values",
   async (language) => {
