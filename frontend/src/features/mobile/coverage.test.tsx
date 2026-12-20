@@ -318,6 +318,22 @@ describe("Settings opens the Dynamic twins and is the only way out", () => {
     expect(hrefs.filter((href) => href && !href.startsWith("/m"))).toEqual([]);
   });
 
+  // Sweep finding: the legal pages are reachable from Settings, signed in or not.
+  test.each(["anonymous", "authenticated"] as const)(
+    "a %s user finds the Terms of Service and Privacy Policy rows",
+    async (session) => {
+      const router = await render("/m/settings", session);
+      expect(find("a", "Terms of Service").getAttribute("href")).toBe(
+        "/m/terms",
+      );
+      expect(find("a", "Privacy Policy").getAttribute("href")).toBe(
+        "/m/privacy",
+      );
+      await click(find("a", "Privacy Policy"));
+      expect(where(router)).toBe("/m/privacy");
+    },
+  );
+
   test("a guest's game row opens the rules in /m", async () => {
     await render("/m/settings");
     expect(find("a", "Turing Duel gameGame rules").getAttribute("href")).toBe(
