@@ -13,6 +13,7 @@ import { Modal, ModalFooter } from "../../components/Modal";
 import { Spinner } from "../../components/Spinner";
 import { Textarea } from "../../components/Textarea";
 import { applyServerValidation } from "../../lib/server-validation";
+import { saveErrorKey } from "../../lib/waf";
 import {
   companyApi,
   companyLogoApi,
@@ -260,7 +261,9 @@ function CreateCompanyForm({
       ) {
         return;
       }
-      setError("root.server", { message: "createError" });
+      setError("root.server", {
+        message: saveErrorKey(error, "createError"),
+      });
     }
   });
 
@@ -422,7 +425,7 @@ function CompanyEditor({
       ) {
         return;
       }
-      setError("root.server", { message: "saveError" });
+      setError("root.server", { message: saveErrorKey(error, "saveError") });
     }
   });
 

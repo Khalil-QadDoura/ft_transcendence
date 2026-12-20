@@ -17,6 +17,8 @@ import { z } from "zod";
 import { loginSchema, registerSchema } from "./schemas";
 import { validationOptions } from "../../lib/validation";
 import { applyServerValidation } from "../../lib/server-validation";
+import { isWafBlocked, WAF_MESSAGE_KEY } from "../../lib/waf";
+import i18n from "../../i18n";
 import { AuthError, parseTokenPair } from "./gateway";
 import { useAuth } from "./AuthProvider";
 import "./auth.css";
@@ -54,6 +56,8 @@ function fieldMessage(
   return localizeMessage("auth", error.message);
 }
 function requestMessage(error: unknown) {
+  // Checked before 403: the WAF's 403 is not "verify your email".
+  if (isWafBlocked(error)) return i18n.t(WAF_MESSAGE_KEY);
   if (error instanceof AuthError) {
     if (error.status === 401)
       return copy.thatEmailAndPasswordDontMatchPleaseTryAgain;

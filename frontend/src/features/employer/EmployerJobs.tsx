@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../api/client";
+import { saveErrorKey } from "../../lib/waf";
 import { formatNumber } from "../../i18n";
 import { Button } from "../../components/Button";
 import { Input } from "../../components/Input";
@@ -266,11 +267,14 @@ function JobEditor({
     } catch (cause) {
       setError(
         t(
-          cause instanceof ApiError && cause.status === 404
-            ? "changed"
-            : cause instanceof ApiError && cause.status === 422
-              ? "checkFields"
-              : "actionError",
+          saveErrorKey(
+            cause,
+            cause instanceof ApiError && cause.status === 404
+              ? "changed"
+              : cause instanceof ApiError && cause.status === 422
+                ? "checkFields"
+                : "actionError",
+          ),
         ),
       );
     } finally {

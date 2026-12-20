@@ -14,6 +14,7 @@ import {
 } from "./api";
 import { MessageBubble } from "./MessageBubble";
 import { MessageInput } from "./MessageInput";
+import { isWafBlocked } from "../../lib/waf";
 import { useUserPresence } from "../presence";
 import { PresenceDot } from "../presence/PresenceDot";
 import type {
@@ -196,12 +197,13 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
           ),
         );
       }
-    } catch {
-      // Mark as failed on error
+    } catch (error) {
+      // Mark as failed on error; a WAF block says so instead of offering a retry.
+      const blocked = isWafBlocked(error);
       setMessages((prev) =>
         prev.map((m) =>
           m.id === tempId || m.idempotency_key === idempotencyKey
-            ? { ...m, status: "failed" }
+            ? { ...m, status: "failed", blocked }
             : m,
         ),
       );
@@ -234,9 +236,12 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
           ),
         );
       }
-    } catch {
+    } catch (error) {
+      const blocked = isWafBlocked(error);
       setMessages((prev) =>
-        prev.map((m) => (m.id === msg.id ? { ...m, status: "failed" } : m)),
+        prev.map((m) =>
+          m.id === msg.id ? { ...m, status: "failed", blocked } : m,
+        ),
       );
     }
   };

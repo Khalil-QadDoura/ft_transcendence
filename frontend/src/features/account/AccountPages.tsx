@@ -14,6 +14,8 @@ import { Modal } from "../../components/Modal";
 import { ApiError } from "../../api/client";
 import { registerSchema } from "../auth/schemas";
 import { validationOptions } from "../../lib/validation";
+import { isWafBlocked, WAF_MESSAGE_KEY } from "../../lib/waf";
+import i18n from "../../i18n";
 import { accountApi } from "./api";
 import "./account.css";
 const forgotSchema = registerSchema.pick({ email: true });
@@ -29,6 +31,7 @@ const passwordSchema = z
   });
 type PasswordFields = z.infer<typeof passwordSchema>;
 function errorText(error: unknown) {
+  if (isWafBlocked(error)) return i18n.t(WAF_MESSAGE_KEY);
   if (error instanceof ApiError) {
     if (error.status === 400) {
       if (error.detail === "Wrong current password")

@@ -3,6 +3,7 @@ import { activeLanguage } from "../../i18n";
 import React, { useState } from "react";
 import { useText } from "../../i18n/useText";
 import type { MessageItem } from "./types";
+import { isWafBlocked, WAF_MESSAGE_KEY } from "../../lib/waf";
 
 export interface MessageBubbleProps {
   message: MessageItem;
@@ -71,7 +72,12 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
       setIsEditing(false);
     } catch (err: unknown) {
       const e = err as { message?: string };
-      setEditError(e.message || t("chat.failedToEdit"));
+      // The WAF key stays a key, so the line below shows it and not the generic fallback.
+      setEditError(
+        isWafBlocked(err)
+          ? WAF_MESSAGE_KEY
+          : e.message || t("chat.failedToEdit"),
+      );
     } finally {
       setSavingEdit(false);
     }
@@ -205,12 +211,14 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                 autoFocus
               />
               {editError && (
-                <span className="text-xs text-danger">
-                  {localizeMessage(
-                    "screens",
-                    editError ?? undefined,
-                    "chat.failedToEdit",
-                  )}
+                <span className="text-xs text-danger" role="alert">
+                  {editError === WAF_MESSAGE_KEY
+                    ? t(WAF_MESSAGE_KEY)
+                    : localizeMessage(
+                        "screens",
+                        editError ?? undefined,
+                        "chat.failedToEdit",
+                      )}
                 </span>
               )}
               <div className="flex justify-end gap-2">
@@ -243,6 +251,15 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
               >
                 {message.content}
               </div>
+              {message.status === "failed" && message.blocked && (
+                <p
+                  role="alert"
+                  className="mt-1 text-xs text-red-200"
+                  data-testid={`msg-blocked-${message.id}`}
+                >
+                  {t(WAF_MESSAGE_KEY)}
+                </p>
+              )}
 
               {/* Message Meta Info: Timestamp, Edited badge, Status ticks */}
               <div
@@ -328,7 +345,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                         ✓✓
                       </span>
                     )}
-                    {message.status === "failed" && (
+                    {message.status === "failed" && !message.blocked && (
                       <button
                         type="button"
                         onClick={() => onRetry?.(message)}

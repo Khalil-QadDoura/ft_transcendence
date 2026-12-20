@@ -2,6 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "./api";
+import { ApiError } from "../../api/client";
 import { ChatThread } from "./ChatThread";
 import type { ConversationItem, MessageItem } from "./types";
 
@@ -646,5 +647,48 @@ describe("ChatThread Component (FE-30)", () => {
       container.querySelector('[data-testid="chat-header-presence"]'),
     ).not.toBeNull();
     presenceStore.reset();
+  });
+
+  // Sweep finding: a message the WAF refuses says so and offers no retry of the same text.
+  it("shows the security filter message and no retry when the WAF blocks a message", async () => {
+    vi.mocked(api.listMessages).mockResolvedValueOnce({
+      items: [],
+      prev_before_id: null,
+    });
+    vi.mocked(api.sendMessage).mockRejectedValueOnce(
+      new ApiError(403, "waf_blocked", "blocked"),
+    );
+    await act(async () => {
+      root.render(
+        <ChatThread
+          conversationId={10}
+          conversation={mockConversation}
+          currentUserId={1}
+        />,
+      );
+      await Promise.resolve();
+    });
+    const textarea = container.querySelector<HTMLTextAreaElement>(
+      '[data-testid="message-textarea"]',
+    );
+    await act(async () => {
+      setNativeValue(textarea!, "<script>alert(1)</script>");
+      textarea!.dispatchEvent(new Event("input", { bubbles: true }));
+      textarea!.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await act(async () => {
+      container
+        .querySelector<HTMLButtonElement>('[data-testid="send-message-btn"]')
+        ?.click();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(api.sendMessage).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      "This text was blocked by the security filter. Please rephrase it and try again.",
+    );
+    expect(
+      container.querySelector('[title="Failed to send. Click to retry."]'),
+    ).toBeNull();
   });
 });

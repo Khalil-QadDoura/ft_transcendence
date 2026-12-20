@@ -276,6 +276,32 @@ test("creates a draft with the backend payload and returns to the list", async (
     await close();
   }
 });
+// Sweep finding: a job the WAF refuses names the filter, not a generic failure.
+test("a job save the WAF blocks shows the security filter message", async () => {
+  vi.spyOn(employerApi, "list").mockResolvedValue([]);
+  vi.spyOn(employerApi, "save").mockRejectedValue(
+    new ApiError(403, "waf_blocked", "blocked"),
+  );
+  const { div, close } = await mount("/employer/jobs/new");
+  try {
+    for (const name of ["title", "latitude", "longitude"] as const) {
+      div.querySelector<HTMLInputElement>(`[name="${name}"]`)!.value =
+        values[name];
+    }
+    await act(async () => {
+      div
+        .querySelector("form")!
+        .dispatchEvent(
+          new Event("submit", { bubbles: true, cancelable: true }),
+        );
+    });
+    expect(div.querySelector('[role="alert"]')?.textContent).toBe(
+      "This text was blocked by the security filter. Please rephrase it and try again.",
+    );
+  } finally {
+    await close();
+  }
+});
 test("links each employer job card to its applications review page", async () => {
   vi.spyOn(employerApi, "list").mockResolvedValue([job]);
   const { div, close } = await mount();
