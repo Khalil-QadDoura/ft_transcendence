@@ -5,6 +5,7 @@ import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { Spinner } from "../../components/Spinner";
 import { useText } from "../../i18n/useText";
+import { isWafBlocked, WAF_MESSAGE_KEY } from "../../lib/waf";
 import { fetchOpenJobs } from "./api";
 import { JobCard } from "./JobCard";
 import { JobFilters } from "./JobFilters";
@@ -57,6 +58,8 @@ export function JobsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The WAF refused the search text: a retry would send it again, so offer a reset.
+  const [blocked, setBlocked] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -149,6 +152,7 @@ export function JobsPage() {
     const loadInitialJobs = async () => {
       setIsLoading(true);
       setError(null);
+      setBlocked(false);
       setLoadMoreError(null);
 
       try {
@@ -159,6 +163,7 @@ export function JobsPage() {
         }
       } catch (err) {
         if (!isCancelled) {
+          setBlocked(isWafBlocked(err));
           setError(
             err instanceof Error ? err.message : t("jobs.failedToLoadJobs"),
           );
@@ -250,21 +255,34 @@ export function JobsPage() {
               {t("jobs.errorLoading")}
             </strong>
             <span>
-              {localizeMessage(
-                "screens",
-                error ?? undefined,
-                "jobs.failedToLoadJobs",
-              )}
+              {blocked
+                ? t(WAF_MESSAGE_KEY)
+                : localizeMessage(
+                    "screens",
+                    error ?? undefined,
+                    "jobs.failedToLoadJobs",
+                  )}
             </span>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setReloadKey((k) => k + 1)}
-          >
-            {t("jobs.retry")}
-          </Button>
+          {blocked ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleResetFilters}
+            >
+              {t("jobs.resetAllFilters")}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setReloadKey((k) => k + 1)}
+            >
+              {t("jobs.retry")}
+            </Button>
+          )}
         </div>
       )}
 

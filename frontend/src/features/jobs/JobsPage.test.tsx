@@ -3,6 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "./api";
+import { ApiError } from "../../api/client";
 import { JobsPage } from "./JobsPage";
 import type { Job, JobListResponse } from "./types";
 
@@ -332,6 +333,35 @@ describe("JobsPage (FE-23)", () => {
     });
 
     expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toContain("Senior Frontend Engineer");
+  });
+
+  // Sweep finding: a search the WAF refuses must not be resent by Retry.
+  it("offers a filter reset, not a retry, when the WAF blocks the search", async () => {
+    const fetchSpy = vi
+      .spyOn(api, "fetchOpenJobs")
+      .mockRejectedValueOnce(new ApiError(403, "waf_blocked", "blocked"))
+      .mockResolvedValueOnce({ items: mockJobs, next_cursor: null });
+    const router = createMemoryRouter(
+      [{ path: "/jobs", element: <JobsPage /> }],
+      { initialEntries: ["/jobs?keyword=%3Cscript%3E"] },
+    );
+    await act(async () => {
+      root.render(<RouterProvider router={router} />);
+    });
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      "This text was blocked by the security filter. Please rephrase it and try again.",
+    );
+    const buttons = Array.from(
+      container.querySelectorAll('[role="alert"] button'),
+    );
+    expect(buttons.map((b) => b.textContent)).toEqual(["Reset all filters"]);
+    await act(async () => {
+      (buttons[0] as HTMLButtonElement).click();
+    });
+    expect(router.state.location.search).toBe("");
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(fetchSpy.mock.calls[1][0]).not.toHaveProperty("keyword", "<script>");
     expect(container.textContent).toContain("Senior Frontend Engineer");
   });
 

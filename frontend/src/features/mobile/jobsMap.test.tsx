@@ -285,4 +285,34 @@ describe("jobs tab: filters as in Classic", () => {
       undefined,
     );
   });
+
+  // Sweep finding: a search the WAF refuses must not be resent by Retry.
+  test("a search the WAF blocks offers a filter reset, not a retry", async () => {
+    const list = api.handler;
+    api.handler = () => undefined;
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input), "http://localhost");
+      if (url.pathname === "/api/jobs/open" && url.searchParams.has("keyword"))
+        return new Response("<html><title>403 Forbidden</title></html>", {
+          status: 403,
+          headers: { "Content-Type": "text/html" },
+        });
+      const reply = list(url, {}) ?? { status: 404, body: {} };
+      return new Response(JSON.stringify(reply.body), {
+        status: reply.status ?? 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    const router = await render("/m/seeker/jobs?keyword=%3Cscript%3E");
+    await settle();
+    expect(container.textContent).toContain(
+      "This text was blocked by the security filter. Please rephrase it and try again.",
+    );
+    expect(container.textContent).not.toContain("Retry");
+    await click(find("button", "Reset all filters"));
+    await settle();
+    expect(router.state.location.search).toBe("");
+    expect(container.querySelector('[data-testid="jobs-list"]')).not.toBeNull();
+    expect(requests("GET", "/api/jobs/open").length).toBe(2);
+  });
 });
