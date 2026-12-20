@@ -198,30 +198,34 @@ describe("every Dynamic route renders inside the shell", () => {
   test("the applicants of one job: Classic's page (#99) inside Dynamic mode", async () => {
     localStorage.setItem(ROLE_KEY, "employer");
     api.handler = (url) =>
-      url.pathname === "/api/jobs/4/applications"
-        ? {
-            body: {
-              items: [
-                {
-                  id: 11,
-                  job_id: 4,
-                  applicant_id: 7,
-                  company_id: 1,
-                  intro_video_id: null,
-                  status: "shortlisted",
-                  cover_note: null,
-                  conversation_id: 55,
-                  applied_at: "2026-11-13T09:00:00Z",
-                  updated_at: "2026-11-14T11:00:00Z",
-                  viewed_at: "2026-11-14T10:00:00Z",
-                  applicant_display_name: "Bob Jones",
-                  applicant_position: "Cook",
+      url.pathname === "/api/companies/me"
+        ? { body: company }
+        : url.pathname === "/api/jobs/mine"
+          ? { body: [{ id: 4, title: "Cook", status: "open" }] }
+          : url.pathname === "/api/jobs/4/applications"
+            ? {
+                body: {
+                  items: [
+                    {
+                      id: 11,
+                      job_id: 4,
+                      applicant_id: 7,
+                      company_id: 1,
+                      intro_video_id: null,
+                      status: "shortlisted",
+                      cover_note: null,
+                      conversation_id: 55,
+                      applied_at: "2026-11-13T09:00:00Z",
+                      updated_at: "2026-11-14T11:00:00Z",
+                      viewed_at: "2026-11-14T10:00:00Z",
+                      applicant_display_name: "Bob Jones",
+                      applicant_position: "Cook",
+                    },
+                  ],
+                  next_cursor: null,
                 },
-              ],
-              next_cursor: null,
-            },
-          }
-        : undefined;
+              }
+            : undefined;
     const router = await render(
       "/m/employer/jobs/4/applications",
       "authenticated",

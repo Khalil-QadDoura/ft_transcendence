@@ -13,6 +13,7 @@ import { companyLogoApi } from "../companies/api";
 import { createDirectConversation } from "../conversations/api";
 import { employerApi } from "../employer/api";
 import { EmployerApplicationsPage } from "../applications/EmployerApplicationsPage";
+import { OwnedJobGate } from "../employer/CompanyGate";
 import { EmployerJobs } from "../employer/EmployerJobs";
 import { formatSalary } from "../jobs/api";
 import { PublicProfile } from "../people/PublicProfile";
@@ -215,10 +216,13 @@ export function EmployerJobList() {
   const { t } = useMobileText();
   const session = useContext(SessionContext);
   const [segment, setSegment] = useState<Segment>("open");
+  // GET /jobs/mine answers 404 without a company (a red console line), so ask
+  // GET /companies/me first and load the jobs only for a company owner.
+  const company = useCompany();
   const jobs = useQuery({
     queryKey: ["employer", "jobs"],
     queryFn: ({ signal }) => employerApi.list(signal),
-    enabled: session === "authenticated",
+    enabled: session === "authenticated" && !!company.data,
     retry: false,
   });
   if (session !== "authenticated")
@@ -233,50 +237,62 @@ export function EmployerJobList() {
   const shown = (jobs.data ?? []).filter((job) =>
     segment === "open" ? job.status === "open" : job.status !== "open",
   );
-  const list = jobs.isPending ? (
-    <Loading label={t("loading")} />
-  ) : jobs.isError ? (
-    <EmptyState title={t("noCompanyJobs")} />
-  ) : shown.length ? (
-    <ul className={jobGrid}>
-      {shown.map((job) => {
-        const pay = formatSalary(
-          job.salary_amount,
-          job.salary_currency,
-          job.salary_type,
-        );
-        return (
-          <li key={job.id} className="grid grid-rows-[1fr_auto] gap-2">
-            <JobCardLink to={`/m/employer/jobs/${job.id}/edit`}>
-              <JobCardTitle>{job.title}</JobCardTitle>
-              {job.location && (
+  const list =
+    company.isSuccess && !company.data ? (
+      <EmptyState
+        title={t("noCompanyJobs")}
+        action={
+          <Link className={buttonClasses({ size: "lg" })} to="/m/company/new">
+            {t("company:createCta")}
+          </Link>
+        }
+      />
+    ) : company.isError || jobs.isError ? (
+      <EmptyState title={t("loadError")} />
+    ) : jobs.isPending ? (
+      <Loading label={t("loading")} />
+    ) : shown.length ? (
+      <ul className={jobGrid}>
+        {shown.map((job) => {
+          const pay = formatSalary(
+            job.salary_amount,
+            job.salary_currency,
+            job.salary_type,
+          );
+          return (
+            <li key={job.id} className="grid grid-rows-[1fr_auto] gap-2">
+              <JobCardLink to={`/m/employer/jobs/${job.id}/edit`}>
+                <JobCardTitle>{job.title}</JobCardTitle>
+                {job.location && (
+                  <span className="text-sm text-ink-muted">
+                    <bdi>{job.location}</bdi>
+                  </span>
+                )}
                 <span className="text-sm text-ink-muted">
-                  <bdi>{job.location}</bdi>
+                  {t("applicants", { count: job.applications_count })}
                 </span>
-              )}
-              <span className="text-sm text-ink-muted">
-                {t("applicants", { count: job.applications_count })}
-              </span>
-              {pay && (
-                <Badge variant="lime" className="mt-auto self-start">
-                  {pay}
-                </Badge>
-              )}
-            </JobCardLink>
-            <Link
-              className={buttonClasses({ variant: "secondary", size: "sm" })}
-              to={`/m/employer/jobs/${job.id}/applications`}
-              aria-label={t("jobApplicationsNamed", { title: job.title })}
-            >
-              {t("jobApplications")}
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
-  ) : (
-    <EmptyState title={t(segment === "open" ? "noOpenJobs" : "noClosedJobs")} />
-  );
+                {pay && (
+                  <Badge variant="lime" className="mt-auto self-start">
+                    {pay}
+                  </Badge>
+                )}
+              </JobCardLink>
+              <Link
+                className={buttonClasses({ variant: "secondary", size: "sm" })}
+                to={`/m/employer/jobs/${job.id}/applications`}
+                aria-label={t("jobApplicationsNamed", { title: job.title })}
+              >
+                {t("jobApplications")}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    ) : (
+      <EmptyState
+        title={t(segment === "open" ? "noOpenJobs" : "noClosedJobs")}
+      />
+    );
   return (
     <div className="flex flex-1 flex-col">
       <TabHeader role="employer" title={t("myJobs")} width="full">
@@ -329,7 +345,9 @@ export function MobileJobApplications() {
       classic="page"
       width="wide"
     >
-      <EmployerApplicationsPage />
+      <OwnedJobGate>
+        <EmployerApplicationsPage />
+      </OwnedJobGate>
     </Screen>
   );
 }

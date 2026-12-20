@@ -12,9 +12,17 @@ import { Select } from "../../components/Select";
 import { Textarea } from "../../components/Textarea";
 import { Modal } from "../../components/Modal";
 import { employerApi, jobForm, type OwnedJob } from "./api";
+import { CompanyGate, employerJobsKey as key } from "./CompanyGate";
 import "./employer.css";
-const key = ["employer", "jobs"];
+/** Jobs of the user's company; without an active company only the create prompt shows. */
 export function EmployerJobs() {
+  return (
+    <CompanyGate>
+      <EmployerJobsScreen />
+    </CompanyGate>
+  );
+}
+function EmployerJobsScreen() {
   const { t } = useTranslation("employer");
   const cache = useQueryClient();
   const navigate = useNavigate();

@@ -11,6 +11,7 @@
   "loadError": "İlanlarınız yüklenemedi.",
   "retry": "Tekrar dene",
   "missing": "Bu ilan artık düzenlenemiyor.",
+  "notOwned": "Bu ilan şirketinizin ilanlarından biri değil.",
   "back": "İlanlarınıza dön",
   "changed": "İlan veya şirket değişti. Tekrar denemeden önce ilanları yenileyin.",
   "actionError": "İşlem tamamlanamadı. Tekrar deneyin.",

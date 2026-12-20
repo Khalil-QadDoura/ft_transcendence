@@ -1,4 +1,5 @@
 import { EmployerJobs } from "../features/employer/EmployerJobs";
+import { OwnedJobGate } from "../features/employer/CompanyGate";
 import { FriendsPage } from "../features/people/FriendsPage";
 import { PublicProfile } from "../features/people/PublicProfile";
 import { ProfilePage } from "../features/profile/ProfilePage";
@@ -121,7 +122,11 @@ export const routes: RouteObject[] = [
           { path: "employer/jobs/:id/edit", element: <EmployerJobs /> },
           {
             path: "employer/jobs/:id/applications",
-            element: <EmployerApplicationsPage />,
+            element: (
+              <OwnedJobGate>
+                <EmployerApplicationsPage />
+              </OwnedJobGate>
+            ),
           },
           { path: "game", element: <GameLobbyPage /> },
           { path: "game/rooms/:id", element: <GameRoomPage /> },
