@@ -126,6 +126,9 @@ The `backup` service copies the app database (`pg_dump`) and the file bucket int
 
 **AI usage (running list, incomplete until DOC-07):**
 
+- Khalil's backend cards (BE-01 to BE-14 and BE-34) were written and tested with Claude Code, an AI assistant, which also checked his teammates' pull requests and drafted his reviews; each of his PRs and reviews says so.
+- Nader supplied this record: Claude, Gemini and Codex assisted route/schema/test boilerplate, seed helpers, concurrency tests, shared contract reviews and study notes; he reports manual inspection and tests against PostgreSQL, Redis and MinIO. See the linked owner evidence in [the contribution register](docs/contributions.md).
+
 - The plan documents in `docs/` were drafted with AI assistance (Claude) and reviewed by the team.
 - The Trello card plan and card texts were drafted with Claude and approved by the Product Owner.
 - DOC-08 (the Turing Duel rules text) was written with Claude Code.
@@ -138,10 +141,10 @@ The `backup` service copies the app database (`pg_dump`) and the file bucket int
 | Member | 42 login | GitHub | Role(s) | Responsibilities |
 | --- | --- | --- | --- | --- |
 | Burhan | bhajili | byul-byul | Product Owner + Developer (DevOps) | Product vision, backlog priorities, acceptance of finished cards, README and legal pages content; Docker, nginx + ModSecurity / TLS, monitoring, security modules. Modules: M12, M13, M14 |
-| Khalil | kqaddour | Khalil-QadDoura | Technical Lead + Developer (Backend A) | Backend architecture and API contract, stack decisions, review of critical PRs, code quality rules. Modules: M1, M2, M4, M5, M9, M15; pending: M7, M8, M18 (game server side; the room screen is #86, #88, #98) |
-| Nader | nakhalil | NaderZico | Developer (Backend B) | Ports and owns backend modules. Modules: M2, M3, M4, M5, M6, M9, M12, M14; pending: M7, M8, M18 (game server side) |
-| Zayid | zsid-ele | zayidelkhair | Project Manager / Scrum Master + Developer (Frontend A) | Runs the Trello board and the weekly sync, tracks deadlines and blockers, keeps the risk list; frontend modules. Modules: M1, M3, M4, M10, M11; pending: M16 (FE-16, #112 not merged) |
-| Ahmad | aradwan | a7mdwr | Developer (Frontend B) | Owns frontend modules. Modules: M1, M2, M3, M6, M9; pending: M7, M8, M18 (game room screen: #86, #88, #98) |
+| Khalil | kqaddour | Khalil-QadDoura | Technical Lead + Developer (Backend A) | Backend architecture and API contract, stack decisions, review of critical PRs, code quality rules. Modules: M1, M2, M4, M5, M9, M15; M7, M8, M18 (game server side; room screens #86, #88, #98 merged) |
+| Nader | nakhalil | NaderZico | Developer (Backend B) | Ports and owns backend modules. Modules: M2, M3, M4, M5, M6, M9, M12, M14; M7, M8, M18 (game server side) |
+| Zayid | zsid-ele | zayidelkhair | Project Manager / Scrum Master + Developer (Frontend A) | Runs the Trello board and the weekly sync, tracks deadlines and blockers, keeps the risk list; frontend modules. Modules: M1, M3, M4, M10, M11; pending validation: M16 (FE-16, #112 merged; full additional-browser matrix remains open) |
+| Ahmad | aradwan | a7mdwr | Developer (Frontend B) | Owns frontend modules. Modules: M1, M2, M3, M6, M9; M7, M8, M18 (merged game room screens #86, #88, #98) |
 
 Module numbers are those of the [Modules](#modules) table; "pending" modules are not counted yet. Each member checks their own row and confirms or corrects it as a comment on the pull request that last changed this table.
 
@@ -291,20 +294,20 @@ The data lives in PostgreSQL 15 with PostGIS: 17 tables, created by the Alembic 
 
 ## Features List
 
-This list describes `main` at commit `a6d544f` (2026-11-29) and nothing else. A feature whose code is only in an open pull request is not listed as done; the gap is named in the description or under [Pending at the time of writing](#pending-at-the-time-of-writing-not-counted). Names are those of the [Team Information](#team-information) table. Card IDs (BE backend, FE frontend, INF infrastructure, DOC documents) are the Trello cards; the Git history of each folder shows who wrote what.
+This list is reconciled with `main` at commit `2fc9d3e` (2026-12-05). A feature whose code is only in an open pull request is not listed as done; the gap is named in the description or under [Module delivery status](#historical-module-gates-and-december-5-status). Names are those of the [Team Information](#team-information) table. Card IDs (BE backend, FE frontend, INF infrastructure, DOC documents) are the Trello cards; the Git history of each folder shows who wrote what.
 
 | Feature | What it does | Built by | Code and docs |
 | --- | --- | --- | --- |
 | Accounts and login | Sign up with email and password (Argon2id), email verification through Mailpit, login, token refresh and logout, change and reset password, account settings. | Khalil (BE-03, BE-04), Zayid (FE-03, FE-04, FE-05) | [backend/app/auth](backend/app/auth/), [frontend/src/features/auth](frontend/src/features/auth/), [frontend/src/features/account](frontend/src/features/account/) |
 | Login with 42 | OAuth 2.0 login with 42 intra (`/api/auth/oauth/42/start`, callback page `/oauth/callback`). Off until `FT_CLIENT_ID` is set in `.env` and `FT_CLIENT_SECRET` has been moved into Vault by `make`; without them the start route answers 503. | Khalil (BE-11) | [backend/app/auth/oauth42.py](backend/app/auth/oauth42.py), [infrastructure.md](docs/infra/infrastructure.md) |
 | Profiles and avatars | Read, edit and delete the own profile; avatar upload with checks and a default avatar; public profile of another user. | Khalil (BE-05, BE-08), Nader (BE-22), Zayid (FE-09, FE-10) | [backend/app/users](backend/app/users/), [frontend/src/features/profile](frontend/src/features/profile/), [frontend/src/features/people](frontend/src/features/people/) |
-| Friends and online status | Send, accept, decline and remove friend requests; friends list with an online or offline mark; presence kept in Redis. The mark is read when a page loads; live updates of it are pending (#75). | Nader (BE-22), Khalil (BE-06), Zayid (FE-11) | [backend/app/friends](backend/app/friends/), [backend/app/realtime](backend/app/realtime/), [frontend/src/features/people](frontend/src/features/people/) |
+| Friends and online status | Send, accept, decline and remove friend requests; friends list with an online or offline mark; presence kept in Redis. Initial REST state is updated live through presence events, with debounced offline transitions (#75 merged). | Nader (BE-22), Khalil (BE-06), Zayid (FE-11), Ahmad (FE-12) | [backend/app/friends](backend/app/friends/), [backend/app/realtime](backend/app/realtime/), [frontend/src/features/people](frontend/src/features/people/) |
 | Chat | Direct conversations, unread counters, message edit and delete, read receipts, idempotent send, live delivery over the WebSocket; conversation list and thread screens; a chat can be started from a public profile. | Nader (BE-23, BE-24), Ahmad (FE-22, FE-29, FE-30), Khalil (BE-06) | [backend/app/conversations](backend/app/conversations/), [frontend/src/features/conversations](frontend/src/features/conversations/), [frontend/src/api/ws.ts](frontend/src/api/ws.ts) |
 | Companies | An employer creates one company profile with a logo. | Nader (BE-21, FE-14) | [backend/app/companies](backend/app/companies/), [frontend/src/features/companies](frontend/src/features/companies/) |
 | Jobs and search | Employers create, edit, publish and delete job listings; open-job search with keyword (PostgreSQL full-text), distance (PostGIS radius), salary, schedule and urgency filters, sort by newest or nearest, and cursor paging. | Nader (BE-25, BE-26), Ahmad (FE-23), Zayid (FE-27) | [backend/app/jobs](backend/app/jobs/), [frontend/src/features/jobs](frontend/src/features/jobs/), [frontend/src/features/employer](frontend/src/features/employer/) |
-| Applications | Backend: apply to a job once, status machine with an event log, job view counters, live events. Frontend on `main`: the candidate's "My Applications" page with status tabs and withdraw. The job detail page with the apply form is pending (#47) and the employer's applications page is pending (#99). | Nader (BE-28), Ahmad (FE-15) | [backend/app/applications](backend/app/applications/), [frontend/src/features/applications](frontend/src/features/applications/) |
+| Applications | Backend: apply to a job once, status machine with an event log, job view counters, live events. Frontend on `main`: the candidate's "My Applications" page with status tabs and withdraw. The job detail/apply form (#47) and employer applications page (#99) are merged; owner actions use the viewer company (#115). | Nader (BE-28), Ahmad (FE-15, FE-24, FE-28), Zayid (#115 follow-up) | [backend/app/applications](backend/app/applications/), [frontend/src/features/applications](frontend/src/features/applications/) |
 | Intro videos and AI moderation | A candidate records a video in the browser and uploads it by presigned URL with a progress bar; a Celery worker checks it (ffmpeg, Whisper transcript, OpenAI moderation) and sets approved, rejected or `moderation_error`; post, unpost and delete. Needs `OPENAI_API_KEY`, typed into `.env` once and moved into Vault by `make`. | Khalil (BE-07), Nader (BE-29), Ahmad (FE-25) | [backend/app/media](backend/app/media/), [backend/app/worker](backend/app/worker/), [frontend/src/features/media](frontend/src/features/media/) |
-| Turing Duel: lobby and game server | Matchmaking, rooms of up to 5 with hidden bots, the room socket `/ws/game`, chat, votes, scoring and results, seat grace period on disconnect, bot privacy before results; the lobby page with participant count, "Start now" and countdown. The game room screen is pending (#86, #88, #98): a match cannot be played in the browser yet. | Nader (BE-27, BE-33, BE-35, FE-31), Khalil (BE-09, BE-10) | [backend/app/game](backend/app/game/), [frontend/src/features/game](frontend/src/features/game/), [rules](docs/game/turing-duel-rules.md) |
+| Turing Duel: lobby and game server | Matchmaking, rooms of up to 5 with hidden bots, the room socket `/ws/game`, chat, votes, scoring and results, seat grace period on disconnect, bot privacy before results; the lobby page with participant count, "Start now" and countdown. The room screen, voting/results, reload recovery and connection state are merged (#86, #88, #98). | Nader (BE-27, BE-33, BE-35, FE-31), Khalil (BE-09, BE-10) | [backend/app/game](backend/app/game/), [frontend/src/features/game](frontend/src/features/game/), [rules](docs/game/turing-duel-rules.md) |
 | Game rules page | The Turing Duel rules at `/game/rules`, with examples checked against the scoring code. | Burhan (DOC-08, FE-34) | [docs/game/turing-duel-rules.md](docs/game/turing-duel-rules.md), [frontend/src/features/game/rules](frontend/src/features/game/rules/) |
 | Legal pages | Privacy Policy and Terms of Service at `/privacy` and `/terms`, linked from the footer. | Burhan (DOC-01, DOC-02), Zayid (FE-13) | [docs/legal](docs/legal/), [frontend/src/features/legal](frontend/src/features/legal/) |
 | Status page and health check | `/status` shows each component as up or down, from `GET /api/health`, which probes the database, Redis, storage and the worker. | Burhan (INF-16), Nader (BE-31) | [frontend/src/features/status](frontend/src/features/status/), [backend/app/health](backend/app/health/) |
@@ -341,28 +344,86 @@ Points follow the subject: Major = 2, Minor = 1; 14 points are needed. A module 
 
 **Total points counted: 19** (Major: M1, M2, M3, M4, M12, M13 = 12; Minor: M5, M6, M9, M10, M11, M14, M15 = 7). That is 5 points above the 14-point threshold: if one Major module fails at the defense the total is 17, if two fail it is 15, and if three fail it is 13. A failing Minor module costs 1 point.
 
-**Planned after the pending pull requests merge: 26** = 19 counted + 7 pending (M7 2 + M8 2 + M18 2 + M16 1).
+**December 5 delivery update:** #86, #88, #98 and #112 are merged. The original 19-point count below is a historical planning baseline; M7/M8/M18 now have their frontend implementation. Final module demonstration and M16 browser evidence must be checked at evaluation. The 26-point target is not a guaranteed awarded score.
 
-### Pending at the time of writing (not counted)
+### Historical module gates and December 5 status
 
 | Module | Pull requests | What is missing on `main` |
 | --- | --- | --- |
-| M7: "Implement a complete web-based game where users can play against each other" (Major, 2) | #86 (game room, FE-32) | The game server and the lobby are on `main`; the room screen with discussion chat, voting and results is not, so no live match can be played in the browser. |
-| M8: "Multiplayer game (more than two players)" (Major, 2) | #86, #88 (FE-33) | Same as M7; also the state restore after reload for all clients. |
-| M18: "Remote players" (Major, 2) | #88, #98 (FE-36) | Seat persistence and disconnect handling are tested on `main` (BE-33, #87); the room restore after reload (#88) and the connection state in the room (#98) are not merged, and both need the room screen (#86). |
-| M16: "Support for additional browsers" (Minor, 1) | #112 (FE-16, Zayid; approved, not merged at the time of writing) | The browser testing and the documented browser limits are not on `main`. |
+| M7: "Implement a complete web-based game where users can play against each other" (Major, 2) | #86 (game room, FE-32) | Room, discussion, voting and results are merged; demonstrate a full match at rehearsal. |
+| M8: "Multiplayer game (more than two players)" (Major, 2) | #86, #88 (FE-33) | Multiplayer room and reload recovery are merged; demonstrate simultaneous sessions at rehearsal. |
+| M18: "Remote players" (Major, 2) | #88, #98 (FE-36) | Seat persistence, room restore (#88) and connection state (#98) are merged. Demonstrate recovery between remote sessions. |
+| M16: "Support for additional browsers" (Minor, 1) | #112 (FE-16, Zayid; merged) | Browser documentation and layout fix are merged; full Firefox plus Edge/Safari flow results still need recording. |
 
 ## Individual Contributions
 
-<!-- TODO DOC-07 (Zayid): per member, what they built (features, modules, components), plus challenges faced and how they were overcome. -->
+Contributions below describe repository work as of November 26, 2026. Pending
+pull requests are identified explicitly. Each owner must confirm their paragraph,
+add their own challenge/solution example, and confirm the Resources usage record
+before DOC-07 is accepted. See [the confirmation register](docs/contributions.md).
+
+### Zayid Elkahir — Project Manager / Frontend A
+
+My scope is the frontend scaffold and application layout, form validation,
+authentication and account screens, profile/avatar integration, public profiles
+and friends, employer job management, legal-page presentation, and localization.
+I integrated these screens with Ahmad's shared API client and Khalil's user/auth
+and upload contracts, preserving server validation and authorization. I also
+maintain the board guide, sprint routine, review handoffs and study material.
+These support M1, M3 and M4; full translations/Arabic layout (M10/M11) merged in #93, and additional-browser verification (M16) remains FE-16.
+
+A concrete integration challenge was that a conflict-free merge could still break
+the build: a newer canonical privacy policy invalidated translation hashes.
+In #93 I integrated current main, updated the four translated policies and their
+manifest, and reran legal/catalog checks, 336 frontend tests and the production
+build. The language preference stays in the browser for defense, as agreed with
+Khalil; cross-device account persistence is deferred. My implementation and
+review work is not evidence that the team rehearsal has already happened.
+
+### Khalil Kaddoura, Technical Lead / Backend A
+
+I am the Technical Lead and Backend A. I built the backend base and the user side of it: the FastAPI app with the /api routes, one error format and the health check (BE-01); the 17-table schema with its SQLAlchemy models and the first Alembic migration (BE-02); sign-up with email verification, login, refresh and logout (BE-03); password change, forgot and reset (BE-04); my profile at /users/me, with account deletion (BE-05); the WebSocket layer at /ws with one-time tickets, Redis pub/sub and online presence (BE-06); intro video upload, checks, post and feed (BE-07); avatar and company logo upload with a default avatar (BE-08); login with 42 through OAuth 2.0 (BE-11); rate limits on every write route (BE-12); the backend security review with its fixes and tests (BE-13); the generated database schema diagram in this README (BE-14); and the nightly job that anonymises deleted accounts after 30 days and shows "Deleted user", as the Privacy Policy promises (BE-34).
+
+For the game I built the server side of a match: the room socket /ws/game with chat, history and a snapshot on every connect (BE-09), votes, scoring and results (BE-10), and the route that brings a player back to a running match (#89). The queue and the bots are Nader's, and the room screens are Ahmed's. My work supports M1, M2, M4, M5 and M15, the upload side of M9, and the backend of M7, M8 and M18.
+
+As Technical Lead I reviewed 45 of my teammates' pull requests (13 of Burhan's, 13 of Zayid's, 10 of Ahmed's and 9 of Nader's), and I turned on the protection rules for main with Burhan's settings: one approval and a green ci-ok before any merge. Some things my reviews found: #93 broke the frontend build once merged with main (stale privacy translations, and the 42 login texts it no longer read), the cover note in the apply form lost focus after one letter (#47), and no game vote could be saved because the request had no Content-Type (#86, #88).
+
+A challenge I met: race conditions. In BE-07 a user can keep at most 3 videos. My first version counted the user's videos, then checked the file in storage, then saved it. In his review Zayid sent two uploads at the same time against a real database: both were saved, and the user had 4 videos. In the next round he found a second race: a "post" could bring back a video that a "delete" had just removed. I fixed both the same way: every change to a user's videos first locks that user's row in PostgreSQL (SELECT ... FOR UPDATE) and then reads the video again, so two requests from the same user wait in line and other users never wait (#26, commits c5431da and 2416787). I added tests that run two requests in separate database sessions and pause one of them in the middle, in both orders. They fail on the old code and pass now (backend/tests/test_media.py, lines 463 and 707). Since then, whenever two requests can change the same thing, my cards lock the row first and test both orders, for example pictures (BE-08) and anonymisation (BE-34).
+
+How it was checked: each of my cards has tests that run against a real PostgreSQL, Redis and MinIO, and CI runs them on every pull request and fails if a test is skipped. Someone from the other pair reviewed and approved each card before it merged: Zayid (BE-01 to BE-08 and BE-11), Ahmed (BE-09, BE-10 and BE-14) and Nader (BE-12, BE-13 and BE-34). My own personal check of my cards is still pending; I will confirm it here once it is done.
+
+### Nader — Backend B
+
+Nader owns backend test infrastructure, companies, friends, conversations and
+messages, job search/CRUD, applications, matchmaking, moderation worker, metrics,
+health checks, demo seed data and game concurrency/disconnect work. These support
+M2/M3/M4/M5/M6/M9/M12/M14 and backend game functionality. Test isolation, message
+idempotency and concurrent game operations are concrete areas for his walkthrough;
+Nader confirmed this scope and shared a concrete challenge: preventing participant identity leaks and conflicting multi-worker updates. His solution uses per-room labels, silent pre-result reconnects, Redis locks and compare-and-swap status updates. His supplied test evidence includes disconnect, moderation and repeated two-worker concurrency tests; the reported 803-test run is his evidence, not a new run performed for this documentation update.
+
+### Ahmad — Frontend B
+
+Ahmad owns the shared API client, reusable UI components, WebSocket client, job
+search, chat, media and applications screens, and game-room frontend work. These
+support M1/M2/M3/M6/M9 and M7/M8/M18. The job detail/apply and employer
+application screens (#47/#99), presence (#75), videos (#73), and room/reconnect
+screens (#86/#88/#98) are merged. His explanation of refresh/reconnect behavior
+and final contribution confirmation are still requested.
+
+### Burhan — Product Owner / DevOps
+
+Burhan owns scope/acceptance, Docker startup, HTTPS proxy, storage/mail routing,
+CI, monitoring/alerts, Vault setup, backups/restore, legal content, game rules,
+status page and README/module inventory. Monitoring and recovery support M12/M14;
+WAF blocking and service secret consumption merged through #94/#103 for M13.
+The runbooks document recovery and configuration trade-offs; his own challenge
+example, usage record and final confirmation are still requested.
 
 ## Known limitations
 
-What does not work or is missing on `main` today (commit `a6d544f`, 2026-11-29), each with the card or pull request that changes it:
+Configuration requirements and remaining verification as of December 5, 2026 (main `2fc9d3e`):
 
-- **Game room:** the Turing Duel room screen (discussion chat, voting, results) is not on `main`, so a match cannot be played in the browser; only the lobby and the game server are there (#86). Restoring the room after a reload (#88) and showing the connection state in the room (#98) are not on `main` either.
-- **Applying to a job:** the job detail page with the apply form is not on `main` (#47), and the employer's applications page with video review is not on `main` (#99). The backend for both is there.
-- **Browsers:** compatibility with additional browsers (Firefox, Safari or Edge) has not been tested or documented (FE-16, not done).
+- **Browsers:** the browser matrix and layout fix are documented in `docs/browsers.md` (#112 merged); full additional-browser verification remains to be recorded (FE-16).
 - **Moderation:** video moderation needs `OPENAI_API_KEY`. It is typed into `.env` once; the next `make` moves it into Vault and empties the line. After `make fclean` the Vault volume is gone and the key must be typed again. Without it, and with `MODERATION_FAIL_OPEN=false`, a video ends as `moderation_error` and cannot be posted.
 - **Login with 42:** needs `FT_CLIENT_ID` and `FT_CLIENT_SECRET`. Both are typed into `.env` once; the next `make` moves `FT_CLIENT_SECRET` into Vault and empties its line, while `FT_CLIENT_ID` stays in `.env`. After `make fclean` the secret must be typed again. Without them the button leads to an error (the start route answers 503).
 - **WAF false positives:** the WAF blocks in the free-text fields some short everyday texts that level 1 and level 2 rules read as SQL or commands, such as "Full-time; remote", "Year (2024)", "~10 minutes from Yas Mall" or a word in backticks. The user gets a 403 with a message to rephrase. They are accepted for the defense and listed in [docs/infra/waf.md](docs/infra/waf.md#known-false-positives-left-in-place).
