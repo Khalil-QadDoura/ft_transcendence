@@ -9,9 +9,30 @@ import { Input } from "../../components/Input";
 import { Avatar } from "../../components/Avatar";
 import { Modal } from "../../components/Modal";
 import { ApiError } from "../../api/client";
+import { useUserPresence } from "../presence";
 import { peopleApi, userId } from "./api";
 import { friendsApi, type Friend, type FriendRequest } from "./friends";
 import "./people.css";
+
+function FriendPresence({
+  userId,
+  initialOnline,
+}: {
+  userId: number;
+  initialOnline: boolean;
+}) {
+  const { t } = useTranslation("people");
+  const isOnline = useUserPresence(userId, initialOnline);
+  return (
+    <p className="people-presence">
+      <span
+        className={isOnline ? "online-dot" : "offline-dot"}
+        aria-hidden="true"
+      />
+      {t(isOnline ? "online" : "offline")}
+    </p>
+  );
+}
 
 export function FriendsPage() {
   const { t } = useTranslation("people");
@@ -148,15 +169,10 @@ export function FriendsPage() {
                         </Link>
                       </h2>
                       <p dir="auto">{friend.position}</p>
-                      <p className="people-presence">
-                        <span
-                          className={
-                            friend.is_online ? "online-dot" : "offline-dot"
-                          }
-                          aria-hidden="true"
-                        />
-                        {t(friend.is_online ? "online" : "offline")}
-                      </p>
+                      <FriendPresence
+                        userId={friend.user_id}
+                        initialOnline={friend.is_online}
+                      />
                       <Button
                         variant="outline"
                         disabled={busy || !friend.friendship_id}

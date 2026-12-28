@@ -196,3 +196,17 @@ test("creates a draft with the backend payload and returns to the list", async (
     await close();
   }
 });
+test("links each employer job card to its applications review page", async () => {
+  vi.spyOn(employerApi, "list").mockResolvedValue([job]);
+  const { div, close } = await mount();
+  try {
+    const link = div.querySelector<HTMLAnchorElement>(
+      `a[href="/employer/jobs/${job.id}/applications"]`,
+    );
+    expect(link).not.toBeNull();
+    expect(link?.textContent).toBe("Applications");
+    expect(link?.getAttribute("aria-label")).toBe("Applications for Engineer");
+  } finally {
+    await close();
+  }
+});

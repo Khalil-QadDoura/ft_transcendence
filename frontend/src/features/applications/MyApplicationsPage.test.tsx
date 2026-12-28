@@ -256,4 +256,27 @@ describe("MyApplicationsPage Component (FE-15)", () => {
       container.querySelector('[data-testid="status-shortlisted"]'),
     ).not.toBeNull();
   });
+
+  it("sets aria-pressed on status filter tabs and localizes filtered empty state (FE-35)", async () => {
+    vi.mocked(api.listMyApplications)
+      .mockResolvedValueOnce({ items: mockApplications, next_cursor: null })
+      .mockResolvedValueOnce({ items: [], next_cursor: null });
+
+    await renderPage();
+
+    const allTab = container.querySelector('[data-testid="filter-tab-all"]');
+    const hiredTab = container.querySelector<HTMLButtonElement>(
+      '[data-testid="filter-tab-hired"]',
+    );
+    expect(allTab?.getAttribute("aria-pressed")).toBe("true");
+    expect(hiredTab?.getAttribute("aria-pressed")).toBe("false");
+
+    await act(async () => {
+      hiredTab?.click();
+      await Promise.resolve();
+    });
+
+    expect(hiredTab?.getAttribute("aria-pressed")).toBe("true");
+    expect(container.textContent).toContain('with status "Hired"');
+  });
 });

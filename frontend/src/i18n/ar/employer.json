@@ -26,6 +26,7 @@
   "delete": "حذف",
   "editNamed": "تعديل {{title}}",
   "deleteNamed": "حذف {{title}}",
+  "applicationsNamed": "طلبات {{title}}",
   "deleteTitle": "هل تريد حذف هذه الوظيفة؟",
   "deleteHint": "ستُزال «{{title}}» من إعلاناتك النشطة. لا يمكن التراجع عن هذا الإجراء هنا.",
   "confirmDelete": "حذف الوظيفة",

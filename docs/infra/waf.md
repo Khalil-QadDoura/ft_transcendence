@@ -160,13 +160,13 @@ A blocked reset link cannot be used (a new email is needed), a blocked ticket fa
 | 10052 | `GET /api/auth/oauth/42/callback` | `ARGS:state` | same | `new_oauth_state()`, `token_urlsafe(32)`, `backend/app/auth/security.py` |
 | 10053 | same | `REQUEST_COOKIES:oauth42_state` | same | the same state, in its cookie |
 | 10054 | `POST /api/auth/reset-password` | `ARGS:json.token` | `^[A-Za-z0-9_-]{64}\z` | `new_reset_token()`, `token_urlsafe(48)` |
-| 10055 | `GET /reset-password` (page) | `ARGS:token` | same | the email's link |
+| 10055 | `GET /reset-password` (page) and its Dynamic mode twin `GET /m/reset-password` | `ARGS:token` | same | the email's link |
 | 10056 | `GET /api/auth/verify` | `ARGS:token` | `^(?=[A-Za-z0-9_.-]{1,290}\z)[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}\z` | `create_token(…, email_verify, ver=…)`, HS256 |
-| 10057 | `GET /verify-email` (page) | `ARGS:token` | same | the email's link |
+| 10057 | `GET /verify-email` (page) and its Dynamic mode twin `GET /m/verify-email` | `ARGS:token` | same | the email's link |
 | 10058 | `POST /api/auth/refresh` | `ARGS:json.refresh_token` | as 10056 with `{1,260}` | `create_token(…, refresh)`, HS256 |
 | 10059 | `POST /api/auth/logout` | `ARGS:json.refresh_token` | same | same |
 
-Lengths: 32 and 48 random bytes in base64url without padding are exactly 43 and 64 characters. An HS256 signature is 32 bytes, so always 43 characters. The longest real email verify token is 273 characters: `sub` at the BigInteger maximum (19 digits) and `ver` at the integer maximum. The longest refresh token is 244. The caps are 290 and 260, and the boundary was tested: a JWT that 942450 blocks passes at 290 characters and is blocked at 291; for refresh, 260 and 261. The two frontend pages are included because the email's link opens them with the token in the query, and that page request met the same rules.
+Lengths: 32 and 48 random bytes in base64url without padding are exactly 43 and 64 characters. An HS256 signature is 32 bytes, so always 43 characters. The longest real email verify token is 273 characters: `sub` at the BigInteger maximum (19 digits) and `ver` at the integer maximum. The longest refresh token is 244. The caps are 290 and 260, and the boundary was tested: a JWT that 942450 blocks passes at 290 characters and is blocked at 291; for refresh, 260 and 261. The two frontend pages are included because the email's link opens them with the token in the query, and that page request met the same rules. **Dynamic mode twins** (#113, 2026-12-02): a visitor who chose Dynamic mode is sent from `/verify-email` and `/reset-password` to `/m/verify-email` and `/m/reset-password` with the same query, and a reload or a shared link asks the proxy for that path. Rules 10055 and 10057 therefore match exactly these two paths each (`@rx ^/(?:m/)?reset-password\z`, `@rx ^/(?:m/)?verify-email\z`, after `t:urlDecodeUni,t:normalizePath`): the same field, the same exact-format check, no prefix match and no other `/m` path. Without them a valid reset token was refused on `/m/reset-password` by 942100 and a verify JWT on `/m/verify-email` by 942450 (`waf-sweep.sh ci`, the once-blocked samples). No general rule changed. The 42 callback has no `/m` twin on the server: 42 always returns to `/api/auth/oauth/42/callback` (10052, 10053), and `/m/oauth/callback` receives the tokens after `#`, which never reaches the proxy.
 
 **How a block works** (`infra/proxy/modsecurity/before-crs.conf`, section "tokens"):
 
@@ -197,7 +197,7 @@ Sent through the real requests (`infra/proxy/waf-sweep.sh tokens 2000 200000`): 
 | OAuth state (query and cookie) | 23 | 489 | 0 |
 
 - The 16 values that 942100 blocked (3 tickets, 7 reset tokens, 6 states) and the 24 JWTs that level 2 rules blocked now pass, in every place they travel.
-- Still the WAF's 403 in each of the 10 token fields: `' OR 1=1 --`, `<script>alert(1)</script>`, and a value of the right length with a space or a quote in it (46 of 46 probes, with a duplicate name in each query field). Checked by hand: a 44-character ticket, a 63-character reset token, a token followed by a newline, a JWT one character over its cap, a duplicate JSON key, a capital `Ticket` next to a valid `ticket`, an off-format `oauth42_state` cookie.
+- Still the WAF's 403 in each of the 10 token fields (12 places since #113, with the two `/m` pages; 56 of 56 probes): `' OR 1=1 --`, `<script>alert(1)</script>`, and a value of the right length with a space or a quote in it (46 of 46 probes, with a duplicate name in each query field). Checked by hand: a 44-character ticket, a 63-character reset token, a token followed by a newline, a JWT one character over its cap, a duplicate JSON key, a capital `Ticket` next to a valid `ticket`, an off-format `oauth42_state` cookie.
 
 **A later backend option**: tokens made with `secrets.token_hex` (0–9 and a–f only) would never match these rules (42's hex `code` never did), and these blocks could go. It is a backend change, not part of this card.
 
@@ -279,7 +279,7 @@ No line holds request or response headers or bodies (`AHZ`), but `details.data` 
 - the email link token of `/api/auth/verify?token=…` (and the 42 OAuth `code` and `state` of PR #80) when that request gets a 4xx (already used or expired).
 - refresh tokens (`refresh_token` in the body of refresh and logout), reset tokens and the other token fields, only if a rule matched them. A value in the server's exact format is no longer inspected (Token fields), so it never reaches `details.data`; before this, about 1 value in 8,000 to 17,000 per kind matched a rule. The Bearer token is in a header that no rule matched in the sweeps.
 
-Since QA-01 (2026-11-25) the proxy's access log no longer holds these query strings: `/verify-email`, `/reset-password`, `/api/auth/`, `/files/` and `/ws` are logged without their query string (`infra/proxy/templates/conf.d/logging.conf.template`, see the proxy README). The audit line still holds the URI with its query string when a rule matched, and so does nginx's error line for a request the WAF refuses: it ends with the full request line, query string included (`request: "GET /api/jobs/open?keyword=… HTTP/1.1"`), in the same `docker compose logs proxy` output. Proposal, for the PO (not done here): send the WebSocket ticket in the first frame or the `Sec-WebSocket-Protocol` header instead of the URL.
+Since QA-01 (2026-11-25) the proxy's access log no longer holds these query strings: `/verify-email`, `/reset-password` (and their Dynamic mode twins `/m/verify-email`, `/m/reset-password` since #113), `/api/auth/`, `/files/` and `/ws` are logged without their query string (`infra/proxy/templates/conf.d/logging.conf.template`, see the proxy README). The audit line still holds the URI with its query string when a rule matched, and so does nginx's error line for a request the WAF refuses: it ends with the full request line, query string included (`request: "GET /api/jobs/open?keyword=… HTTP/1.1"`), in the same `docker compose logs proxy` output. Proposal, for the PO (not done here): send the WebSocket ticket in the first frame or the `Sec-WebSocket-Protocol` header instead of the URL.
 
 ## Demo
 
@@ -329,7 +329,7 @@ Runs from the host, over HTTPS through the proxy, with the proxy certificate as 
    - a password change and a reset through the email link; logout; both accounts deleted;
    - Grafana as the browser loads it: the login page, both dashboards, the variable values, every panel's `ds/query`, and the snapshot refusal, with Grafana's own 403.
 4. No audit line of the run holds any secret the run used (passwords, tokens, tickets, URL signatures, the Grafana admin password); found by search, never printed.
-5. `infra/proxy/waf-sweep.sh ci` (see Sweeps), about 1,400 requests in a few seconds: the 47 starred sentences of the corpus in all 27 free-text fields (no WAF 403 allowed), one once-blocked value and one fresh value of each kind in each of the 10 token fields (must pass), 46 probes in the token fields and 81 in the free-text fields (each must get the WAF's 403).
+5. `infra/proxy/waf-sweep.sh ci` (see Sweeps), about 1,400 requests in a few seconds: the 47 starred sentences of the corpus in all 27 free-text fields (no WAF 403 allowed), one once-blocked value and one fresh value of each kind in each of the 12 token places (the 10 fields, and the `/m` twins of the two email link pages, #113; must pass), 56 probes in the token places and 81 in the free-text fields (each must get the WAF's 403).
 
 `WAF_SWEEP=1 make waf-check` also runs the full sweep (`waf-sweep.sh all`, about 3 minutes, manual only).
 
