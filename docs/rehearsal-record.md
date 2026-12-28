@@ -1,99 +1,57 @@
 # QA-04 team walkthrough and live-change record
 
 Facilitator: Zayid Elkahir. [Card](https://trello.com/c/klr8xTp6).
-Updated December 5, 2026. Khalil reports the revised team schedule: testing
-December 5, fixes/study December 6–11, mock evaluation December 12, and first
-peer evaluation December 13. He proposes using the December 12 mock for QA-04.
-Exact time/timezone, college allowance and attendance remain to be recorded.
-This is the facilitation pack; use the reviewed QA-03 script and record actual
-walkthrough/live-change results during the session.
+Updated December 28, 2026. Target baseline: `main` `2fc9d3e` (`v1.0.0-rc.1`) + pending `release/defense-rc2` (`PR #121`, `f19ee07`).
+Reference workbook: `WOZU_TestCases_v1.0.0-rc.1_r3.xlsx` (`Evaluation scale`, `Modules`, `Defense prep`, `Test Cases`).
+This is the facilitation record; keep unheld meetings, teammates' unsubmitted `Defense prep` rows, and unrun live-stack checks marked Pending until actually observed.
 
 ## Session agenda
 
-1. Record attendees, final commit, stack state and actual start time. Confirm the
-   evaluation time allowance. Capture failures without exposing credentials.
-2. Each owner gets 5–10 minutes to trace one module: user action → frontend
-   component/client → API/auth check → storage/event → visible result. Explain
-   one difficult choice, failure recovery, relevant tests and a real limitation.
-3. Another teammate asks a question outside the presenter's prepared explanation.
-   Record the question and evidence of understanding, not a blanket “passed”.
-4. Each person receives an unseen small change outside their main ownership.
-   Make it in a disposable practice branch, explain the change, run the relevant
-   check and show the behavior. Do not push practice answers to main.
-5. Run the QA-03 script with a timer. Record actual durations and failed steps.
-   Assign gaps to a named pair with a deadline before defense, then repeat only
-   the failed parts. End with explicit unresolved risks and the final revision.
+1. Record attendees, final merged commit (`git rev-parse HEAD`), stack state (`make` + `make seed`), and actual start time. Confirm the evaluation time allowance. Capture failures without exposing secrets.
+2. Each owner gets 5–10 minutes to trace one module: user action → frontend component/client → API/auth check → storage/event → visible result. Explain one challenge solved, failure recovery, relevant tests, and a real limitation.
+3. Another teammate asks an unplanned question outside the presenter's prepared notes. Record the question and actual understanding.
+4. Following `Defense prep` rules (subject Chapter VIII), each member executes a small, reversible behaviour change in their **OWN** code (or teammate-selected unseen change during practice), predicts why the check fails, runs the check/page to observe failure, reverts with `git checkout`, and shows it passes again. Do not push practice edits to `main`.
+5. Run [docs/demo-script.md](demo-script.md) (`QA-03`) with a timer across Classic and Dynamic (`/m`) modes, record elapsed times and failed steps, assign owners/deadlines for any fixes before final freeze, intra push, team close, and evaluation booking.
 
-## Facilitator exercise patterns
+## Exercise patterns and verified individual prep
 
-The exact exercise is chosen live by another teammate so it is genuinely unseen.
-These are patterns, not pre-completed answers. Keep them small enough for a short
-practice session; do not change authentication policy or real user data.
+Rules (`WOZU_TestCases_v1.0.0-rc.1_r3.xlsx` `Defense prep`): a small behaviour change that alters application behaviour (not just a test expectation or CSS class name), proven by a test, check, or live UI, then reverted cleanly.
 
-- Frontend owner → backend: add a bounded validation case to an existing schema
-  and demonstrate the matching unit test on an isolated test database.
-- Backend owner → frontend: add a localized empty-state message or accessible
-  field hint, preserve the other languages, and run the relevant component check.
-- Infrastructure owner → application: adjust a form's display-only helper text
-  through the catalog and demonstrate English/Arabic switching.
-- Any owner → documentation/test: change a game-rule example using the existing
-  scoring helper and prove the expected result instead of hard-coding a score.
+- **Burhan (`byul-byul`, PO + DevOps):** Planned in `Defense prep` row 2 (`I2`): `infra/proxy/modsecurity/before-crs.conf` rule `id:10050` change ticket length `{43}` to `{44}` → recreate proxy → `/ws?ticket=…` curl gets `403` → revert; alternative: `frontend/src/features/status/useHealthStatus.ts` poll interval `15_000` → `5_000` → `npx vitest run src/features/status` fails → revert. *(Self-execution & team mock confirmation pending.)*
+- **Zayid (`zsid-ele`, PM + Frontend A):** **Verified solo (`2026-12-28`, `release/defense-rc2` `f19ee07`)**: in `frontend/src/features/auth/schemas.ts:9`, changed `registerSchema.password` from `text(8, 128)` to `text(10, 128)` → `npx vitest run src/lib/validation.test.ts` failed `2/28` tests (`registration password length 8` AssertionError `expected false to be true`, and `normalizes email...` `ZodError: validation.tooShort` on 8-char password) → `git checkout -- frontend/src/features/auth/schemas.ts` reverted cleanly → re-run passed `28/28`. Also verified full local frontend suite (`lint`, `format:check`, `typecheck`, `i18n:check` 3/3, `legal:check` 2/2, `rules:check` 32/32, `vitest run` 41 files / 675 tests, `build` 1.02s). *(Note: solo check by Zayid, not the live 5-member mock session.)*
+- **Khalil (`kqaddour`), Nader (`nakhalil`), Ahmad (`aradwan`):** Own `Defense prep` rows (`G/H/I`) and live rehearsal exercises remain pending team completion (`"fill your own row in Defense prep"`).
 
-Success means the person can locate the responsible code, explain the trust
-boundary, implement the small change, test it and interpret a failure. A generated
-patch, saved study note or teammate doing the change does not establish that.
+## Team walkthrough and live-change attendance (fill during the team session)
 
-## Actual attendance and understanding (fill during the meeting)
-
-| Person | Module / code trace | Question and answer evidence | Unseen change / practice commit | Check and observed result | Gap / partner / due |
-| --- | --- | --- | --- | --- | --- |
-| Zayid | Not held | Pending | Pending | Pending | To be recorded |
-| Khalil | Not held | Pending | Pending | Pending | To be recorded |
-| Nader | Not held | Pending | Pending | Pending | To be recorded |
-| Ahmad | Not held | Pending | Pending | Pending | To be recorded |
-| Burhan | Not held | Pending | Pending | Pending | To be recorded |
+| Person | Module / code trace | Own/unseen change & result | Check and observed result | Remaining gap / due |
+| --- | --- | --- | --- | --- |
+| Zayid (`zsid-ele`) | Frontend (`FE-01..11, 13, 27`), PM (`PM-00/01`, `DOC-04/07`), QA (`QA-03/04`); solo trace & test-run file `WOZU_TestRun_v1.0.0-rc.1_zsid-ele_2026-12-28.xlsx` | **Verified solo (2026-12-28):** `frontend/src/features/auth/schemas.ts:9` (`text(8,128)` → `text(10,128)` → fail 2/28 → `git checkout` → pass 28/28) | Frontend CI checks + 675/675 tests + `DEF-02` + `DEF-06` pass (`f19ee07`); live Docker stack & Edge UI-02 blocked on Windows host without Docker/WSL2 | Team mock walkthrough, unseen peer change, and live stack run on Docker host |
+| Khalil (`kqaddour`) | Not held | Pending (`Defense prep` row empty) | Pending | Approve `PR #121`; fill `Defense prep` row; confirm defense presence |
+| Nader (`nakhalil`) | Not held (prior nov30/dec6 feature notes & 803/803 pytest at `9b07e71` recorded) | Pending (`Defense prep` row empty) | Pending | Fill `Defense prep` row; confirm defense presence; final `rc.2` timed check |
+| Ahmad (`aradwan`) | Not held | Pending (`Defense prep` row empty) | Pending | Fill `Defense prep` row; confirm Arabic legal/UI review (`I18N-03`) & defense presence |
+| Burhan (`byul-byul`) | Not held (`Defense prep` `I2` planned exercise entered in r3 sheet; Dec 20 sweep ran on `f19ee07`) | Planned in r3 (`I2`); mock rehearsal not held | Automated sweep `0/276` console errors on Chromium 161 / Firefox 162 / WebKit 27.2 (`docs/browsers.md`) | Fill `G2`/`H2`; manual Edge/Safari pass (`M16`) if claimed; final stack re-checks + intra push |
 
 ## Timed demo evidence
 
-Date/time/timezone: pending. Attendees: pending. Commit: pending.
+Date/time/timezone: pending 5-member team session. Attendees: pending (all 5 must attend evaluation). Commit: pending `PR #121` merge to `main`.
 College allowance: pending. Actual start/end and elapsed: pending.
-Browser names/versions and seed state: pending.
+Browser names/versions and seed state: pending final Docker stack verification (local Windows host recorded Chrome `159.0.8154.113`, Edge `159.0.4402.78`; Dec 20 macOS sweep recorded Chromium `161.0.8219.4`, Firefox `162.0.1`, WebKit `27.2`).
 
 | Script segment | Actual duration | Result / evidence | Fix owner and PR | Recheck |
 | --- | --- | --- | --- | --- |
-| Setup/security | Not run | Pending | Pending | Pending |
-| Users/profile | Not run | Pending | Pending | Pending |
-| Jobs/applications/media | Not run | Pending | Pending | Pending |
-| Chat/game | Not run | Pending | Pending | Pending |
-| Languages/browsers | Not run | Pending | Pending | Pending |
-| Monitoring/recovery | Not run | Pending | Pending | Pending |
+| Setup / security (`SET-01..07`, `SEC-*`, `DEF-01..06`) | Not held live | Repo checks `DEF-02`, `DEF-06` verified 2026-12-28 (`f19ee07`); `DEF-01`/`DEF-03`/`SET-*`/`SEC-*` require `#121` merge + Docker host | Khalil (#121 review) + Burhan (Docker host) | Pending |
+| Users / profile / auth (`AUTH-*`, `PROF-*`, `FRI-*`) | Not held live | Zod boundary live-change & unit tests verified (`28/28` + `675/675`) | Zayid + Khalil | Pending |
+| Jobs / applications / media (`JOB-*`, `APP-*`, `VID-*`) | Not held live | Unit/component suites pass (`675/675`) | Ahmad + Nader + Zayid | Pending |
+| Chat / game (`CHAT-*`, `GAME-*`) | Not held live | Dec 1–5 HTTPS checks by Nader (`fbaf7de`, `2d467a0`, `42ece52`); `rules:check` 32/32 | Ahmad + Nader + Khalil | Pending |
+| Languages / RTL / browsers (`I18N-*`, `UI-*`) | Not held live | `i18n:check` 3/3 + `legal:check` 2/2 pass; Dec 20 sweep 0/276 console errors in Chromium/Firefox/WebKit (`docs/browsers.md`); manual Edge/Safari & Arabic legal review open | Zayid + Ahmad (`I18N-03`) + Burhan (`UI-02` Edge/Safari) | Pending |
+| Monitoring / backups / Dynamic (`/m`, `MON-*`, `BAK-*`, `DYN-*`) | Not held live | Dec 20 `#121` sweep covered 25 `/m` pages in EN/AR; live stack re-check pending | Burhan + Nader | Pending |
 
-Close QA-04 only after every person has completed the walkthrough and live
-change, and each unresolved gap has a named follow-up accepted by the team.
-Study material supports preparation but does not replace attendance or practice.
+Close QA-04 only after all five members have completed the walkthrough, filled `Defense prep`, confirmed defense attendance, and verified the final stack pass before pushing to intra.
 
-## November 30 follow-up
+## Historical log (Nov 30 – Dec 28)
 
-Nader reviewed this agenda and exercise patterns in PR #111 and reported that he prepared his module notes. No actual meeting time, attendance, live-change result or timed run was supplied. Preparation is recorded; QA-04 is not complete. The November 28 sprint deadline and November 29 defense target have passed; a revised team slot and evaluation allowance are required.
-
-## December 3 preparation checkpoint
-
-Khalil identifies **Saturday December 5, 2026** as the team test in the [#113 re-review](https://github.com/Khalil-QadDoura/ft_transcendence/pull/113). The time/timezone, attendance and college time allowance remain unconfirmed. This is a planned checkpoint, not a completed rehearsal.
-
-Main now contains Dynamic mode, presence, employer applications and the patched development dependencies. Before recording the run, fetch the final main and record its exact revision; #115 company-based job ownership and the empty guest Candidates follow-up still need review. The QA-03 draft has been updated to include the merged flows and to state that the additional applications/game segments exceed its original 25-minute core unless time is reallocated. Leave actual elapsed time and personal live-change outcomes blank until observed.
-
-December 5: #115 company-based job ownership and #117 guest Candidates recovery are merged. The initial joke removal #118 is merged too. Record the final main revision at the actual rehearsal.
-
-## December 6 availability and feature evidence
-
-[Nader confirmed availability for December 13](https://github.com/Khalil-QadDoura/ft_transcendence/pull/111#issuecomment-7454224686),
-with exact time/timezone still to be agreed. This differs from Khalil's proposed
-December 12 mock. Do not record either as an agreed team meeting or completed
-attendance until the team confirms the slot and the session occurs.
-
-Nader also supplied [live multi-user evidence](https://github.com/Khalil-QadDoura/ft_transcendence/pull/110#issuecomment-7454128487)
-for December 1 auth/chat/applications/game at `fbaf7de`, December 3
-presence/applicant synchronization at `2d467a0`, and December 5 Dynamic mode at
-`42ece52`. The QA-03 script records the scope and expected conflict response.
-These feature checks improve demo readiness but do not establish any member's
-unseen live change, cross-module explanation or the full timed rehearsal.
+- **November 30:** Nader reviewed agenda/patterns in PR #111; no live meeting held yet.
+- **December 3–5:** #113 (Dynamic mode), #115 (owner job actions), #117 (guest Candidates fallback), #118 (joke removal) merged onto `main` (`2fc9d3e`).
+- **December 6:** Nader supplied dated HTTPS multi-user feature runs (`fbaf7de` Dec 1, `2d467a0` Dec 3, `42ece52` Dec 5) via [PR #110 comment 7454128487](https://github.com/Khalil-QadDoura/ft_transcendence/pull/110#issuecomment-7454128487).
+- **December 20:** `v1.0.0-rc.1_r3.xlsx` workbook created (`Evaluation scale`, `Modules`, `Defense prep`); automated Playwright sweep + defense fixes pushed to `release/defense-rc2` (`PR #121`, `f19ee07`).
+- **December 28:** Zayid completed solo frontend suite re-verification (`675/675` tests, build `1.02s`), live-change verification (`schemas.ts:9`), `WOZU_TestRun_v1.0.0-rc.1_zsid-ele_2026-12-28.xlsx`, and updated `QA-03`/`QA-04` PR branches (`#110`/`#111`) ahead of team final check and intra handoff.
