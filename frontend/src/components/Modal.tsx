@@ -10,6 +10,8 @@ export interface ModalProps {
   size?: "sm" | "md" | "lg" | "xl";
   className?: string;
   closeOnBackdrop?: boolean;
+  /** "sheet" slides the dialog to the bottom edge on narrow screens (centered from sm up). */
+  placement?: "center" | "sheet";
 }
 
 export function Modal({
@@ -21,11 +23,14 @@ export function Modal({
   size = "md",
   className = "",
   closeOnBackdrop = true,
+  placement = "center",
 }: ModalProps) {
   const { t } = useText();
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descriptionId = useId();
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   // Close on Escape & trap focus
   useEffect(() => {
@@ -34,7 +39,7 @@ export function Modal({
     const handleKeyDown = (e: globalThis.KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -85,7 +90,7 @@ export function Modal({
         previousActiveElement.focus();
       }
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -96,9 +101,13 @@ export function Modal({
     xl: "max-w-xl",
   }[size];
 
+  const sheet = placement === "sheet";
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/50 backdrop-blur-xs animate-in fade-in duration-200"
+      className={`fixed inset-0 z-50 flex justify-center bg-ink/50 backdrop-blur-xs animate-in fade-in duration-200 ${
+        sheet ? "items-end p-0 sm:items-center sm:p-4" : "items-center p-4"
+      }`}
       onClick={closeOnBackdrop ? onClose : undefined}
       role="presentation"
     >
@@ -110,7 +119,9 @@ export function Modal({
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className={`w-full ${sizeClasses} rounded-lg bg-surface border border-border shadow-xl overflow-hidden focus:outline-hidden text-start ${className}`}
+        className={`w-full ${sizeClasses} ${
+          sheet ? "rounded-t-xl sm:rounded-lg" : "rounded-lg"
+        } bg-surface border border-border shadow-xl overflow-hidden focus:outline-hidden text-start ${className}`}
       >
         {title ? (
           <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-paper/30">

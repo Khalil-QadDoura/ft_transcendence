@@ -26,6 +26,7 @@
   "delete": "Sil",
   "editNamed": "{{title}} elanını dəyiş",
   "deleteNamed": "{{title}} elanını sil",
+  "applicationsNamed": "{{title}} elanı üçün müraciətlər",
   "deleteTitle": "Bu vakansiyanı silmək istəyirsiniz?",
   "deleteHint": "«{{title}}» aktiv elanlardan çıxarılacaq. Bu əməliyyatı burada geri qaytarmaq olmaz.",
   "confirmDelete": "Vakansiyanı sil",

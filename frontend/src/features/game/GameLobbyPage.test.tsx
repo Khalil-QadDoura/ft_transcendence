@@ -471,3 +471,28 @@ test("if getRoom fails right after joinQueue, leaves queue cleanly", async () =>
   expect(leaveSpy).toHaveBeenCalledTimes(1);
   expect(container.textContent).toContain("We couldn’t join a room right now.");
 });
+
+test("waiting room announces readiness hint politely without spamming countdown ticks (FE-35)", async () => {
+  vi.spyOn(gameApi, "joinQueue").mockResolvedValue({
+    message: "queued",
+    room_id: 68,
+  });
+  vi.spyOn(gameApi, "getRoom").mockResolvedValue(
+    makeRoom({
+      id: 68,
+      participants: [{ id: 1, display_label: "Player 1", is_you: true }],
+    }),
+  );
+
+  await renderLobby();
+  await clickTestId("find-game-btn");
+
+  const hint = container.querySelector(".game-waiting-hint[aria-live]");
+  expect(hint?.getAttribute("role")).toBe("status");
+  expect(hint?.getAttribute("aria-live")).toBe("polite");
+  expect(
+    container
+      .querySelector('[data-testid="room-countdown"]')
+      ?.getAttribute("aria-live"),
+  ).toBeNull();
+});

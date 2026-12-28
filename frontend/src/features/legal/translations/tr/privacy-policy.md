@@ -1,6 +1,6 @@
 # Gizlilik Politikası
 
-Last updated: 2026-11-27
+Last updated: 2026-12-01
 
 Bu politika WOZU Web'in hangi kişisel verileri topladığını, neden topladığını, kimlerin görebildiğini, ne kadar sakladığımızı ve bunlarla ilgili neler yapabileceğinizi açıklar. Bu hizmet için sade bir dille yazılmıştır. Anlaşılmayan bir konu varsa yazın: burhan.hajili@gmail.com.
 
@@ -38,6 +38,8 @@ Bu politikaya Kişisel Verilerin Korunması Kanunu (2021 tarihli 45 sayılı Fed
 ### Şirket ve iş verileri
 
 Şirket oluşturursanız adını, açıklamasını, logosunu, ülkesini, şehrini ve semtini saklarız. Her iş ilanı için başlık, açıklama, konum, ücret, çalışma düzeni ve aciliyet bilgilerini saklarız.
+
+- İş arama sayfasında veya iş haritasında «Konumumu kullan» seçeneğini kullanırsanız, tarayıcınız sizden izin ister ve ardından yaklaşık konumunuzu (enlem ve boylam) aramayla birlikte gönderir. Bunu yalnızca iş ilanlarını uzaklığa göre sıralamak ve filtrelemek için kullanırız. Hesabınızda saklamayız ve kimseyle paylaşmayız. Her arama isteği gibi, ön proxy sunucusunun teknik erişim kaydında yer alır; bu kayıt en fazla 30 gün saklanır. İzni tarayıcı ayarlarınızdan istediğiniz zaman reddedebilir veya geri çekebilirsiniz.
 
 ### İş başvuruları
 
@@ -106,6 +108,10 @@ Profilinizi, avatarınızı, sohbet mesajlarınızı, oyun mesajlarınızı veya
 
 42 ile giriş etkinse 42 intra hesabınızla giriş yapabilirsiniz. Bu durumda 42, burada hesap oluşturmak için gereken bilgileri, örneğin e-posta adresinizi ve 42 kullanıcı adınızı bize bildirir. 42 parolanızı almayız. 42 kullanımınız kendi politikasına tabidir.
 
+### OpenStreetMap harita karoları
+
+Dinamik moddaki iş haritası, OpenStreetMap Vakfı'nın işlettiği OpenStreetMap karo sunucularından harita görüntüleri (karolar) gösterir. Tarayıcınız bunları doğrudan bu sunuculardan ve yalnızca harita görünümünü açtığınızda indirir; liste görünümü onlara bağlanmaz. Bu durumda karo sunucuları IP adresinizi, tarayıcınızın kullanıcı aracısını (user agent), yönlendiren site olarak WOZU Web adresini ve baktığınız harita alanını alır. Konumunuzu paylaştıysanız harita çevresini gösterir; bu nedenle bakılan alan yaklaşık olarak nerede olduğunuzu gösterebilir. Onlara hesap veya profil verilerinizi göndermeyiz. OpenStreetMap Vakfı bu verileri kendi gizlilik politikasına (https://osmfoundation.org/wiki/Privacy_Policy) göre, Birleşik Arap Emirlikleri dışında olabilecek sunucularda işler.
+
 ### Veri satışı yok
 
 Verilerinizi satmayız ve reklam amacıyla paylaşmayız. Yukarıdaki hizmetler dışında verilerinizi başka şirketlere vermeyiz.
@@ -128,7 +134,8 @@ Tarayıcınız ile WOZU Web arasındaki bağlantılar HTTPS kullanır. Videolar 
 WOZU Web tarayıcınızda yalnızca çalışması için gerekenleri saklar:
 
 - oturumunuzun açık kalmasını sağlayan giriş belirteçleri (çıkışta kaldırılır);
-- seçtiğiniz dil.
+- seçtiğiniz dil;
+- seçtiğiniz arayüz, Klasik mod veya Dinamik mod (`wozu.ui`), ve Dinamik mod sekmelerinin gösterdiği rol, iş arayan veya işveren (`wozu.mobile.role`).
 
 Analiz, izleme veya reklam çerezleri kullanmayız. Üçüncü taraf izleyiciler kullanmayız.
 

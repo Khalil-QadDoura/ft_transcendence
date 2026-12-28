@@ -19,6 +19,8 @@ export interface ConversationListProps {
   selectedId?: number | null;
   onSelectConversation: (conv: ConversationItem) => void;
   className?: string;
+  /** Heading level of the "Messages" title: 1 on the Classic page, 2 where the page has its own h1 (Dynamic mode). */
+  titleLevel?: 1 | 2;
 }
 
 export const ConversationList: React.FC<ConversationListProps> = ({
@@ -26,7 +28,9 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   selectedId,
   onSelectConversation,
   className = "",
+  titleLevel = 1,
 }) => {
+  const Title = titleLevel === 1 ? "h1" : "h2";
   const { t } = useText();
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [totalUnread, setTotalUnread] = useState<number | null>(null);
@@ -159,9 +163,9 @@ export const ConversationList: React.FC<ConversationListProps> = ({
     >
       <div className="border-b border-border p-4">
         <div className="mb-3 flex items-center justify-between">
-          <h1 className="text-xl font-bold tracking-tight text-ink">
+          <Title className="text-xl font-bold tracking-tight text-ink">
             {t("chat.messages")}
-          </h1>
+          </Title>
           {totalUnreadCount > 0 && (
             <span
               className="rounded-full bg-lime text-ink px-2.5 py-0.5 text-xs font-semibold"

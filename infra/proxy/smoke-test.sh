@@ -6,6 +6,9 @@
 #   trailing-slash redirects (/mail -> /mail/) keep the host port too;
 # - /_internal and /metrics, also under /api, are 404 from outside, even with the key,
 #   while the internal route works inside the Docker network;
+# - the access log keeps no email link token: /verify-email and /reset-password and their
+#   Dynamic mode twins /m/verify-email and /m/reset-password are logged without the query
+#   string (QA-01, #113), while other pages, /m ones included, keep theirs;
 # - only the proxy publishes host ports.
 # Needs the stack up (`make`). Run it with `make https-check`. Exits 1 when a check fails.
 # WS_PATH (default /ws) moves the WebSocket check to another path, to see it fail:
@@ -186,6 +189,38 @@ print(urllib.request.urlopen(r, timeout=5).status)' 2>&1)" || true
 else
     skip "inside the network: INTERNAL_API_KEY is empty, so /_internal is closed everywhere"
 fi
+
+echo "Access log (no email link token; QA-01, #113):"
+# One request per token page, Classic and Dynamic mode, with a token made for this run, and
+# two pages that must keep their query (a Classic and a Dynamic one), each found in the log
+# by its own value. The value is random hex: no WAF rule matches it.
+since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+run="$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
+redacted="/verify-email /reset-password /m/verify-email /m/reset-password"
+kept="/jobs /m/settings"
+for page in $redacted $kept; do
+    req "$base$page?token=httpscheck${run}x${page//\//_}"
+done
+sleep 1 # the access line is written when the request ends
+docker compose logs --no-log-prefix --since "$since" proxy >"$work/access" 2>&1 || true
+for page in $redacted; do
+    value="httpscheck${run}x${page//\//_}"
+    if grep -q "$value" "$work/access"; then
+        fail "GET $page?token=...: the access log holds the token"
+    elif grep -q "\"GET $page HTTP/[0-9.]*\"" "$work/access"; then
+        pass "GET $page?token=...: logged as \"GET $page\", without the query"
+    else
+        fail "GET $page?token=...: no access line found"
+    fi
+done
+for page in $kept; do
+    value="httpscheck${run}x${page//\//_}"
+    if grep -q "\"GET $page?token=$value HTTP/" "$work/access"; then
+        pass "GET $page?token=...: logged with its query (only the token pages are cut)"
+    else
+        fail "GET $page?token=...: no access line with its query"
+    fi
+done
 
 echo "Host ports:"
 # Every container of this compose project, whatever its profile: the name compose resolves

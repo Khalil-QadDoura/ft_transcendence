@@ -165,6 +165,13 @@ export function EmployerJobs() {
               <div className="employer-actions">
                 <Link
                   className="button light"
+                  to={`/employer/jobs/${job.id}/applications`}
+                  aria-label={t("applicationsNamed", { title: job.title })}
+                >
+                  {t("applications")}
+                </Link>
+                <Link
+                  className="button light"
                   to={`/employer/jobs/${job.id}/edit`}
                   aria-label={t("editNamed", { title: job.title })}
                 >

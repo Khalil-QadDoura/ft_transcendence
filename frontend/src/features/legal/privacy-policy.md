@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: 2026-11-27
+Last updated: 2026-12-01
 
 This policy explains what personal data WOZU Web collects, why, who can see it, how long we keep it and what you can do about it. We wrote it for this service, in plain words. If something is unclear, write to us: burhan.hajili@gmail.com.
 
@@ -38,6 +38,8 @@ The laws of the United Arab Emirates apply to this policy, including the Persona
 ### Company and job data
 
 If you create a company, we store its name, description, logo, country, city and district. For each job post we store the title, description, location, salary, schedule and urgency.
+
+- If you use "Use my location" on the jobs search or the jobs map, your browser asks for your permission and then sends your approximate position (latitude and longitude) with the search. We use it only to sort and filter jobs by distance. We do not save it in your account or share it. Like any search request, it appears in the technical access log of the front proxy, which is kept for at most 30 days. You can deny or withdraw the permission in your browser settings at any time.
 
 ### Job applications
 
@@ -106,6 +108,10 @@ We do not send your profile, avatar, chat messages, game messages or company dat
 
 If sign-in with 42 is enabled, you can sign in with your 42 intra account. In that case 42 tells us the account details needed to create your account here, for example your email address and your 42 login. We do not receive your 42 password. Your use of 42 is covered by 42's own policy.
 
+### OpenStreetMap map tiles
+
+The jobs map in Dynamic mode shows map images (tiles) from the OpenStreetMap tile servers, run by the OpenStreetMap Foundation. Your browser downloads them directly from those servers, and only when you open the map view; the list view does not contact them. The tile servers then receive your IP address, your browser's user agent, the address of WOZU Web as the referring site, and the map area you are viewing. If you shared your location, the map shows the area around it, so the area viewed can show roughly where you are. We do not send them your account or profile data. The OpenStreetMap Foundation processes this data under its own privacy policy (https://osmfoundation.org/wiki/Privacy_Policy), on servers that may be outside the United Arab Emirates.
+
 ### No selling
 
 We do not sell your data. We do not share it for advertising. Apart from the services above, we do not give your data to other companies.
@@ -128,7 +134,8 @@ Connections between your browser and WOZU Web use HTTPS. Videos are opened throu
 WOZU Web stores in your browser only what it needs to work:
 
 - your sign-in tokens, so that you stay signed in (they are removed when you sign out);
-- your chosen language.
+- your chosen language;
+- the interface you chose, Classic mode or Dynamic mode (`wozu.ui`), and the role the Dynamic mode tabs show, job seeker or employer (`wozu.mobile.role`).
 
 We do not use analytics, tracking or advertising cookies. We do not use third-party trackers.
 

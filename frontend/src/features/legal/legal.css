@@ -117,7 +117,7 @@
   }
   @media (max-width: 700px) {
     .legal-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       padding-block: 2rem;
     }
     .legal-contents {

@@ -1,6 +1,6 @@
 # Məxfilik siyasəti
 
-Last updated: 2026-11-27
+Last updated: 2026-12-01
 
 Bu siyasət WOZU Web-in hansı şəxsi məlumatları topladığını, nə üçün topladığını, onları kimin görə bildiyini, nə qədər saxladığımızı və bununla bağlı nə edə biləcəyinizi izah edir. Onu bu xidmət üçün sadə dillə yazmışıq. Aydın olmayan məqam varsa, yazın: burhan.hajili@gmail.com.
 
@@ -38,6 +38,8 @@ Bu siyasətə Birləşmiş Ərəb Əmirliklərinin qanunları, o cümlədən Ş�
 ### Şirkət və vakansiya məlumatları
 
 Şirkət yaratdıqda onun adını, təsvirini, loqosunu, ölkəsini, şəhərini və rayonunu saxlayırıq. Hər vakansiya üçün başlıq, təsvir, yer, maaş, iş qrafiki və təcililik saxlanılır.
+
+- Vakansiya axtarışında və ya vakansiyalar xəritəsində «Məkanımı istifadə et» düyməsindən istifadə etsəniz, brauzeriniz icazənizi soruşur və sonra təxmini mövqeyinizi (enlik və uzunluq) axtarışla birlikdə göndərir. Biz ondan yalnız vakansiyaları məsafəyə görə sıralamaq və süzgəcdən keçirmək üçün istifadə edirik. Onu hesabınızda saxlamırıq və heç kimlə paylaşmırıq. Hər axtarış sorğusu kimi, o da ön proxy serverinin texniki giriş jurnalında görünür və bu jurnal ən çoxu 30 gün saxlanılır. İcazəni brauzerinizin parametrlərində istənilən vaxt rədd edə və ya geri götürə bilərsiniz.
 
 ### İş müraciətləri
 
@@ -106,6 +108,10 @@ Profilinizi, şəklinizi, söhbət və oyun mesajlarınızı və ya şirkət mə
 
 42 ilə giriş aktivdirsə, 42 intra hesabınızla daxil ola bilərsiniz. Bu halda 42 burada hesab yaratmaq üçün lazım olan məlumatları, məsələn e-poçt ünvanınızı və 42 istifadəçi adınızı verir. 42 şifrənizi almırıq. 42-dən istifadənizə onun öz siyasəti tətbiq olunur.
 
+### OpenStreetMap xəritə plitələri
+
+Dinamik rejimdəki vakansiyalar xəritəsi OpenStreetMap Fondunun idarə etdiyi OpenStreetMap plitə serverlərindən xəritə şəkilləri (plitələr) göstərir. Brauzeriniz onları birbaşa həmin serverlərdən və yalnız xəritə görünüşünü açdığınız zaman yükləyir; siyahı görünüşü onlarla əlaqə qurmur. Bu zaman plitə serverləri IP ünvanınızı, brauzerinizin user agent məlumatını, yönləndirən sayt kimi WOZU Web ünvanını və baxdığınız xəritə sahəsini alır. Yerinizi paylaşmısınızsa, xəritə onun ətrafını göstərir, ona görə baxılan sahə təxminən harada olduğunuzu göstərə bilər. Onlara hesab və ya profil məlumatlarınızı göndərmirik. OpenStreetMap Fondu bu məlumatları öz məxfilik siyasətinə (https://osmfoundation.org/wiki/Privacy_Policy) əsasən, Birləşmiş Ərəb Əmirliklərindən kənarda ola bilən serverlərdə emal edir.
+
 ### Məlumatların satılmaması
 
 Məlumatlarınızı satmırıq, reklam üçün paylaşmırıq. Yuxarıdakı xidmətlərdən başqa məlumatlarınızı digər şirkətlərə vermirik.
@@ -128,7 +134,8 @@ Brauzer ilə WOZU Web arasındakı bağlantılar HTTPS istifadə edir. Videolar 
 WOZU Web brauzerdə yalnız işləmək üçün lazım olanları saxlayır:
 
 - daxil olmuş vəziyyətdə qalmağınız üçün giriş tokenləri (çıxışda silinir);
-- seçdiyiniz dil.
+- seçdiyiniz dil;
+- seçdiyiniz interfeys, Klassik rejim və ya Dinamik rejim (`wozu.ui`), və Dinamik rejimin tablarının göstərdiyi rol, iş axtaran və ya işəgötürən (`wozu.mobile.role`).
 
 Analitika, izləmə və reklam kukilərindən, yaxud üçüncü tərəf izləyicilərindən istifadə etmirik.
 

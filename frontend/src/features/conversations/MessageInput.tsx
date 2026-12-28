@@ -95,7 +95,7 @@ export const MessageInput: React.FC<MessageInputProps> = ({
             placeholder={inputPlaceholder}
             aria-label={inputPlaceholder}
             maxLength={MAX_CHARS}
-            className="w-full resize-none rounded-2xl border border-border bg-surface px-4 py-2.5 text-sm text-ink transition-colors focus:border-ink focus:bg-surface focus:outline-none focus:ring-1 focus:ring-ink disabled:opacity-50"
+            className="w-full resize-none rounded-2xl border border-border bg-surface px-4 py-2.5 text-sm text-ink transition-colors focus:border-ink focus:bg-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ink disabled:opacity-50"
             data-testid="message-textarea"
           />
 
@@ -119,7 +119,7 @@ export const MessageInput: React.FC<MessageInputProps> = ({
           type="button"
           onClick={handleSend}
           disabled={disabled || sending || !text.trim()}
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-paper shadow-sm transition-all hover:bg-ink-muted focus:outline-none focus:ring-2 focus:ring-ink focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-paper shadow-sm transition-all hover:bg-ink-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
           aria-label={t("chat.sendMessageAria")}
           data-testid="send-message-btn"
         >

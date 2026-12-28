@@ -17,3 +17,11 @@ infra/proxy/certs/
 *.pem
 *.key
 *.crt
+
+# Guest sample videos (frontend/docs/sample-videos.md). PO decision, byul-byul, 2026-12-02:
+# no video file is ever committed; a presenter copies clips the team may show into this
+# folder on the demo machine, and they go into the local frontend image only. Their
+# optional caption sidecars stay local with them, and the generated manifest
+# (plugins/samples-manifest.ts) is never committed either. Only .gitkeep is tracked.
+frontend/public/samples/*
+!frontend/public/samples/.gitkeep
