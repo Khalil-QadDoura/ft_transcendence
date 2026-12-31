@@ -41,8 +41,8 @@ Sign-up is two steps (register, then verify from the email); login returns a tok
 | POST | `/auth/register` | — | `{email, password}` password 8–128 | 202 `{message}`; the verification email is sent after the answer | 409 email already verified, 422, 429 |
 | GET | `/auth/verify` | — | query `token` ≤ 1000 | 200 `{verified, email, updated}` | 400 invalid, expired, or replaced by a newer link |
 | POST | `/auth/login` | — | `{email, password}` | 200 `{access_token, refresh_token, token_type}` | 401 wrong credentials (same answer for an unknown email), 403 email not verified, 429 |
-| POST | `/auth/refresh` | — | `{refresh_token ≤ 1000}` | 200 new pair (old refresh revoked) | 401 invalid, reused, expired, or password changed; 429 |
-| POST | `/auth/logout` | — | `{refresh_token}` (optional) | 204 always, even with no token or a bad one | — |
+| POST | `/auth/refresh` | — | `{refresh_token ≤ 1000}` | 200 new pair (old refresh revoked); the same old token sent again within 10 s gets the same new refresh token | 401 invalid, reused after 10 s, logged out, expired, or password changed; 429 |
+| POST | `/auth/logout` | — | `{refresh_token}` (optional) | 204 always, even with no token or a bad one; a token swapped less than 10 s ago takes its new one with it | — |
 | POST | `/auth/change-password` | Bearer | `{current_password, new_password}` new password 8–128 | 204; all tokens revoked | 400 wrong current password, 401, 422, 429 |
 | POST | `/auth/forgot-password` | — | `{email}` | 202 `{message}` always, whether the email has an account or not | 422 not an email, 429 |
 | POST | `/auth/reset-password` | — | `{token ≤ 1000, new_password}` new password 8–128 | 204; all tokens revoked | 400 invalid, expired or already used link; 422, 429 |
@@ -59,6 +59,7 @@ Sign-up and login in the new backend (BE-03):
 - Emails are compared in lower case. Registering again before the email is verified keeps the one account, replaces its password with the new one, raises `users.token_version` and sends a new link (202). That is also how a new link is asked for.
 - The verification email links to the frontend page `<FRONTEND_BASE_URL>/verify-email?token=…` (valid 24 h); that page calls `GET /api/auth/verify?token=…`. The link carries `ver` (`users.token_version`), so **only the newest link is valid**: it verifies the account with the newest password, and every older link answers 400. Opening the newest link twice answers 200 with `updated: false`. A link and a sign-up arriving together are handled one after the other by the database, so a sign-up never changes an account that has just been verified (that sign-up gets 409).
 - Access token: JWT (HS256), 15 min, claims `sub` (user id), `scope` (`access`), `ver` (`users.token_version`), `jti`, `iat`, `exp`. Refresh token: JWT, 30 days, stored by its `jti` in `refresh_tokens`; each refresh revokes it and returns a new pair (rotation), and a reused one gets 401.
+- Reuse grace (BE-03 refresh race): every full page load sends the saved refresh token, so a reload, a typed address or a second tab can send it again before the page that sent it first has read its answer. For 10 seconds after a refresh (`REFRESH_REUSE_GRACE`), the old token gets the same new refresh token again (`refresh_tokens.replaced_by` names it) with a new access token, as long as that new token still works. After the 10 seconds, once the new token is logged out or swapped again, or after a password change, the old token gets 401. Logout with the old token within the 10 seconds revokes the new one too.
 - A deleted account gets the same 401 as a wrong password at login, and 401 on every protected route.
 
 Passwords in the new backend (BE-04):
