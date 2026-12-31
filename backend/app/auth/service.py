@@ -19,6 +19,7 @@ from app.auth.constants import (
     OAUTH_STATE_KEY_PREFIX,
     OAUTH_STATE_LIFETIME,
     PASSWORD_RESET_TOKEN_LIFETIME,
+    REFRESH_REUSE_GRACE,
     REFRESH_SCOPE,
     REFRESH_TOKEN_LIFETIME,
 )
@@ -152,23 +153,57 @@ async def login(session: AsyncSession, settings: Settings, data: LoginIn) -> Tok
 
 
 async def refresh(session: AsyncSession, settings: Settings, refresh_token: str) -> TokenPairOut:
-    """Rotation: the refresh token is used up (revoked) and a new pair is given."""
+    """Rotation: the refresh token is used up (revoked) and a new pair is given. The same token
+    sent again within REFRESH_REUSE_GRACE gets the same new refresh token (resend_replacement)."""
     try:
         claims = security.read_token(settings.jwt_secret, refresh_token, REFRESH_SCOPE)
     except jwt.InvalidTokenError:  # changed, expired, or not a refresh token
         raise HTTPException(status_code=401, detail=INVALID_TOKEN) from None
-    row = await repo.revoke_refresh_token(session, claims["jti"])
-    if row is None:  # already used once, or logged out: a reused token gets nothing
-        raise HTTPException(status_code=401, detail=INVALID_TOKEN)
+    new_jti = security.new_token_id()  # chosen first, so the old row can name its replacement
+    row = await repo.rotate_refresh_token(session, claims["jti"], replaced_by=new_jti)
+    if row is None:  # already swapped, or logged out
+        return await resend_replacement(session, settings, claims["jti"])
     user = await repo.get_user_by_id(session, row.user_id)
     # token_version goes up when the password changes (BE-04): older tokens stop working.
     if user.status != "active" or row.token_version != user.token_version:
         raise HTTPException(status_code=401, detail=INVALID_TOKEN)
-    return await issue_token_pair(session, settings, user)  # saves the revoke with the new row
+    # Saves the swap with the new row, in one commit.
+    return await issue_token_pair(session, settings, user, refresh_jti=new_jti)
+
+
+async def resend_replacement(session: AsyncSession, settings: Settings, jti: str) -> TokenPairOut:
+    """A refresh token that was already swapped comes again (BE-03 refresh race).
+
+    Less than REFRESH_REUSE_GRACE after the swap, it comes from a page that never read the
+    answer: a reload or a second tab sent the same saved token before the first page had
+    stored its new one. It gets the same new refresh token again, with a new access token,
+    as long as that one still works. Later, after a logout, after a password change, or for a
+    token that was never swapped: 401, so an old stolen token still opens nothing.
+    """
+    replacement = await repo.get_recent_replacement(session, jti, REFRESH_REUSE_GRACE)
+    if replacement is None:
+        raise HTTPException(status_code=401, detail=INVALID_TOKEN)
+    user = await repo.get_user_by_id(session, replacement.user_id)
+    if user.status != "active" or replacement.token_version != user.token_version:
+        raise HTTPException(status_code=401, detail=INVALID_TOKEN)
+    log.info("refresh token sent again within the grace")
+    # Its stored id and expiry, signed with the same secret: exactly the token of the first
+    # answer. Nothing is written: that token is already stored.
+    refresh_token, _ = security.create_token(
+        settings.jwt_secret,
+        user.id,
+        REFRESH_SCOPE,
+        REFRESH_TOKEN_LIFETIME,
+        jti=replacement.jti,
+        issued_at=replacement.expires_at - REFRESH_TOKEN_LIFETIME,
+    )
+    return TokenPairOut(access_token=new_access_token(settings, user), refresh_token=refresh_token)
 
 
 async def logout(session: AsyncSession, settings: Settings, refresh_token: str | None) -> None:
-    """Revoke this refresh token if it is a valid one. The answer is 204 either way."""
+    """Revoke this refresh token if it is a valid one. If it was swapped less than
+    REFRESH_REUSE_GRACE ago, its replacement is revoked too, since the old token could still
+    get it. The answer is 204 either way."""
     if not refresh_token:
         return
     try:
@@ -176,17 +211,29 @@ async def logout(session: AsyncSession, settings: Settings, refresh_token: str |
     except jwt.InvalidTokenError:  # it already opens nothing: nothing to revoke
         return
     await repo.revoke_refresh_token(session, claims["jti"])
+    replacement = await repo.get_recent_replacement(session, claims["jti"], REFRESH_REUSE_GRACE)
+    if replacement is not None:
+        await repo.revoke_refresh_token(session, replacement.jti)
     await session.commit()
 
 
-async def issue_token_pair(session: AsyncSession, settings: Settings, user: User) -> TokenPairOut:
-    """A new access token (15 min) and refresh token (30 days); the refresh token is stored."""
+def new_access_token(settings: Settings, user: User) -> str:
+    """A new access token (15 min) for the user."""
     # "ver" copies the user's token_version: raising it later makes this token useless.
     access_token, _ = security.create_token(
         settings.jwt_secret, user.id, ACCESS_SCOPE, ACCESS_TOKEN_LIFETIME, ver=user.token_version
     )
+    return access_token
+
+
+async def issue_token_pair(
+    session: AsyncSession, settings: Settings, user: User, refresh_jti: str | None = None
+) -> TokenPairOut:
+    """A new access token (15 min) and refresh token (30 days); the refresh token is stored.
+    refresh_jti: the refresh token's id when it is already chosen (refresh), else a new one."""
+    access_token = new_access_token(settings, user)
     refresh_token, refresh_claims = security.create_token(
-        settings.jwt_secret, user.id, REFRESH_SCOPE, REFRESH_TOKEN_LIFETIME
+        settings.jwt_secret, user.id, REFRESH_SCOPE, REFRESH_TOKEN_LIFETIME, jti=refresh_jti
     )
     # Only the token's id (jti) is stored, never the token itself.
     repo.add_refresh_token(

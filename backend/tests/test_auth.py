@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.auth import security
+from app.auth.constants import REFRESH_REUSE_GRACE
 from app.auth.deps import CurrentUser
 from app.core.mailer import get_mailer
 
@@ -109,6 +110,12 @@ def claims(client, token: str, scope: str) -> dict:
     return security.read_token(client.app.state.settings.jwt_secret, token, scope)
 
 
+def end_the_grace() -> None:
+    """Moves every refresh swap made so far to just past REFRESH_REUSE_GRACE ago."""
+    seconds = REFRESH_REUSE_GRACE.total_seconds() + 1
+    sql(f"UPDATE refresh_tokens SET updated_at = updated_at - interval '{seconds} seconds'")
+
+
 def test_the_whole_journey(client, mailbox):
     # 1. Register: one user, not verified yet, and one email with the link.
     assert register(client, email="Ana@Example.com").status_code == 202
@@ -123,9 +130,10 @@ def test_the_whole_journey(client, mailbox):
     # 4. The access token opens protected routes.
     response = who_am_i(client, first["access_token"])
     assert response.json() == {"id": 1, "email": "ana@example.com"}
-    # 5. Refresh: a new pair; the old refresh token is used up.
+    # 5. Refresh: a new pair; the old refresh token is used up (after a 10-second grace).
     second = refresh(client, first["refresh_token"]).json()
     assert who_am_i(client, second["access_token"]).status_code == 200
+    end_the_grace()
     assert refresh(client, first["refresh_token"]).status_code == 401
     # 6. Logout: the refresh token stops working. (The access token still works until it
     #    expires, at most 15 minutes; the frontend forgets it.)
@@ -415,13 +423,113 @@ def test_refresh_gives_a_new_pair_and_retires_the_old_refresh_token(client, mail
     assert refresh(client, second["refresh_token"]).status_code == 200  # the new one works
 
 
-def test_a_reused_refresh_token_is_401(client, mailbox):
+def test_a_reused_refresh_token_is_401_once_the_grace_is_over(client, mailbox):
     sign_up(client, mailbox)
     old = login(client).json()["refresh_token"]
     assert refresh(client, old).status_code == 200
-    response = refresh(client, old)  # the same token a second time
+    end_the_grace()
+    response = refresh(client, old)  # the same token a second time, more than 10 s later
     assert response.status_code == 401
     assert response.json() == {"error": {"code": "401", "detail": "Invalid or expired token"}}
+
+
+# BE-03 refresh race ("Random logout after a quick reload", rc.1 test run). Every full page
+# load sends the saved refresh token. A reload, a typed address or a second tab can send it
+# again before the page that sent it first has read its answer, and that answer is lost. The
+# next page then got 401 and the user was logged out. Within REFRESH_REUSE_GRACE (10 s) the
+# old token now gets the same new refresh token again.
+
+
+def test_a_refresh_whose_answer_was_lost_can_be_sent_again(client, mailbox):
+    sign_up(client, mailbox)
+    old = login(client).json()["refresh_token"]
+    lost = refresh(client, old).json()  # the answer the reloaded page never read
+    response = refresh(client, old)  # the next page, a moment later, with the same saved token
+    assert response.status_code == 200
+    again = response.json()
+    # The same new refresh token as in the lost answer, and an access token that works.
+    assert again["refresh_token"] == lost["refresh_token"]
+    assert who_am_i(client, again["access_token"]).status_code == 200
+    # Nothing more is stored: the login's token, swapped, and its one replacement.
+    assert sql("SELECT revoked FROM refresh_tokens ORDER BY id") == [(True,), (False,)]
+    # The replacement goes on working as usual.
+    assert refresh(client, again["refresh_token"]).status_code == 200
+
+
+async def refresh_twice_at_the_same_moment(refresh_token: str) -> list:
+    """Two pages send the same refresh token at once: two tabs opened together, or a reload
+    while the first page's refresh call is on its way. Returns both answers."""
+    app = build_app(database_url=TEST_DATABASE_URL)
+    engine = create_async_engine(TEST_DATABASE_URL, poolclass=NullPool)
+    transport = httpx2.ASGITransport(app=app)
+    async with httpx2.AsyncClient(transport=transport, base_url="http://testserver") as http:
+        async with engine.connect() as gate:
+            # The gate holds the token's row locked, so both calls reach the database while
+            # the other one is still waiting there.
+            await gate.execute(text("SELECT id FROM refresh_tokens FOR UPDATE"))
+            tasks = []
+            for _ in range(2):
+                call = http.post("/api/auth/refresh", json={"refresh_token": refresh_token})
+                tasks.append(asyncio.create_task(call))
+                await wait_for_requests_on_the_lock(engine, len(tasks))
+            await gate.commit()  # PostgreSQL now lets them through one at a time
+            answers = [await task for task in tasks]
+    await app.state.engine.dispose()
+    await engine.dispose()
+    return answers
+
+
+def test_two_refreshes_with_the_same_token_at_the_same_moment_both_work(client, mailbox):
+    sign_up(client, mailbox)
+    old = login(client).json()["refresh_token"]
+    first, second = asyncio.run(refresh_twice_at_the_same_moment(old))
+    assert (first.status_code, second.status_code) == (200, 200)
+    assert first.json()["refresh_token"] == second.json()["refresh_token"]
+    assert sql("SELECT revoked FROM refresh_tokens ORDER BY id") == [(True,), (False,)]
+
+
+def test_logout_of_the_new_token_ends_the_old_one_too(client, mailbox):
+    sign_up(client, mailbox)
+    old = login(client).json()["refresh_token"]
+    new = refresh(client, old).json()["refresh_token"]
+    assert logout(client, new).status_code == 204
+    assert refresh(client, old).status_code == 401  # within the grace, yet nothing to give
+    assert refresh(client, new).status_code == 401
+
+
+def test_logout_with_the_old_token_within_the_grace_ends_the_new_one_too(client, mailbox):
+    sign_up(client, mailbox)
+    old = login(client).json()["refresh_token"]
+    new = refresh(client, old).json()["refresh_token"]
+    assert logout(client, old).status_code == 204
+    assert refresh(client, new).status_code == 401
+    assert refresh(client, old).status_code == 401
+
+
+def test_a_password_change_ends_the_old_and_the_new_token(client, mailbox):
+    sign_up(client, mailbox)
+    first = login(client).json()
+    second = refresh(client, first["refresh_token"]).json()
+    response = client.post(
+        "/api/auth/change-password",
+        json={"current_password": PASSWORD, "new_password": "a brand new password"},
+        headers={"Authorization": f"Bearer {second['access_token']}"},
+    )
+    assert response.status_code == 204
+    assert refresh(client, first["refresh_token"]).status_code == 401  # within the grace
+    assert refresh(client, second["refresh_token"]).status_code == 401
+
+
+def test_a_stolen_old_token_gets_nothing_once_the_owner_refreshed_again(client, mailbox):
+    """Someone copied the owner's refresh token. The owner's page has refreshed with it since,
+    and once more after that: the copy gets nothing, even within the grace, and the owner's
+    session goes on."""
+    sign_up(client, mailbox)
+    stolen = login(client).json()["refresh_token"]
+    second = refresh(client, stolen).json()["refresh_token"]
+    third = refresh(client, second).json()["refresh_token"]
+    assert refresh(client, stolen).status_code == 401
+    assert refresh(client, third).status_code == 200
 
 
 def test_refresh_refuses_a_bad_an_expired_or_an_access_token(client, mailbox):
