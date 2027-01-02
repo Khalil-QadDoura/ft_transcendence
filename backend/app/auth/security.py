@@ -39,15 +39,32 @@ def verify_password(password: str, password_hash: str | None) -> bool:
         return False
 
 
+def new_token_id() -> str:
+    """A new unique token id (the "jti" claim): 32 random hex characters."""
+    return uuid.uuid4().hex
+
+
 def create_token(
-    secret: str, user_id: int, scope: str, lifetime: timedelta, **extra: object
+    secret: str,
+    user_id: int,
+    scope: str,
+    lifetime: timedelta,
+    *,
+    jti: str | None = None,
+    issued_at: datetime | None = None,
+    **extra: object,
 ) -> tuple[str, dict]:
-    """A signed token for one user. Returns the token and its claims (the data inside it)."""
-    now = datetime.now(UTC)
+    """A signed token for one user. Returns the token and its claims (the data inside it).
+
+    jti and issued_at are new ones unless given. They are given to make a refresh token
+    whose id is already chosen, or to write an existing one again: the same claims signed
+    with the same secret give exactly the same token (service.refresh, within the grace).
+    """
+    now = issued_at or datetime.now(UTC)
     claims = {
         "sub": str(user_id),  # who: the user id (a JWT subject is always a string)
         "scope": scope,  # what for: access, refresh or email_verify
-        "jti": uuid.uuid4().hex,  # this token's own unique id
+        "jti": jti or new_token_id(),  # this token's own unique id
         "iat": now,  # issued at
         "exp": now + lifetime,  # expires at
         **extra,

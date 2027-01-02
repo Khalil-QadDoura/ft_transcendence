@@ -1,11 +1,12 @@
 """Database queries of sign-up, login and passwords: users, their refresh tokens and their
 password reset tokens. No HTTP, no rules."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.auth.models import PasswordResetToken, RefreshToken
 from app.users.models import User
@@ -80,6 +81,39 @@ async def revoke_refresh_token(session: AsyncSession, jti: str) -> RefreshToken 
         .where(RefreshToken.jti == jti, RefreshToken.revoked.is_(False))
         .values(revoked=True)
         .returning(RefreshToken)
+    )
+
+
+async def rotate_refresh_token(
+    session: AsyncSession, jti: str, replaced_by: str
+) -> RefreshToken | None:
+    """Refresh: mark the token revoked, note the jti of the token that replaces it, and return
+    its row, as one database step. Returns None when it is unknown or was already revoked, so
+    if the same token comes twice at the same moment, only one call swaps it."""
+    return await session.scalar(
+        update(RefreshToken)
+        .where(RefreshToken.jti == jti, RefreshToken.revoked.is_(False))
+        .values(revoked=True, replaced_by=replaced_by)
+        .returning(RefreshToken)
+    )
+
+
+async def get_recent_replacement(
+    session: AsyncSession, jti: str, grace: timedelta
+) -> RefreshToken | None:
+    """The row of the token that replaced token `jti`, if `jti` was swapped at a refresh less
+    than `grace` ago (its updated_at is the moment of the swap) and the replacement still
+    works (not logged out, not swapped again). None otherwise."""
+    old = aliased(RefreshToken)
+    return await session.scalar(
+        select(RefreshToken)
+        .join(old, old.replaced_by == RefreshToken.jti)
+        .where(
+            old.jti == jti,
+            old.revoked.is_(True),
+            old.updated_at > func.now() - grace,
+            RefreshToken.revoked.is_(False),
+        )
     )
 
 

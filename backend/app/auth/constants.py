@@ -5,6 +5,10 @@ from datetime import timedelta
 # How long each kind of token works.
 ACCESS_TOKEN_LIFETIME = timedelta(minutes=15)
 REFRESH_TOKEN_LIFETIME = timedelta(days=30)
+# How long a refresh token that was just swapped for a new pair can still get that same
+# new refresh token back (BE-03 refresh race): a reload or a second tab can send the old
+# token again before the page that sent it first has read its answer.
+REFRESH_REUSE_GRACE = timedelta(seconds=10)
 EMAIL_VERIFY_TOKEN_LIFETIME = timedelta(hours=24)
 PASSWORD_RESET_TOKEN_LIFETIME = timedelta(hours=1)
 

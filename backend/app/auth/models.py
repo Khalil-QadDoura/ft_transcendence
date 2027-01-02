@@ -25,6 +25,10 @@ class RefreshToken(TimestampMixin, Base):
     # Indexed because old tokens are deleted by expiry date.
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     revoked: Mapped[bool] = mapped_column(server_default=false())
+    # The jti of the token this one was swapped for at refresh (rotation). Empty while it
+    # still works, and for a token that was logged out. Once it is set, updated_at is the
+    # moment of the swap (service.refresh, REFRESH_REUSE_GRACE).
+    replaced_by: Mapped[str | None] = mapped_column(String(64))
 
 
 class PasswordResetToken(TimestampMixin, Base):
